@@ -1,0 +1,33 @@
+services:
+  tdcc-api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/files:/app/data/files
+    environment:
+      - TZ=Asia/Taipei
+      - SFTP_HOST=sftp-server
+      - SFTP_PORT=22
+      - SFTP_USER=tdcc
+      - SFTP_PASS=tdcc123
+    depends_on:
+      - sftp-server
+    networks:
+      - tdcc-network
+
+  sftp-server:
+    image: atmoz/sftp:latest
+    ports:
+      - "2222:22"
+    volumes:
+      - ./data/sftp:/home/tdcc/files:rw
+    command: tdcc:tdcc123:1001:1001:files
+    environment:
+      - SFTP_USERS=tdcc:tdcc123:1001:1001:files
+    networks:
+      - tdcc-network
+
+networks:
+  tdcc-network:
+    driver: bridge

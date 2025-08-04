@@ -1,0 +1,13 @@
+<BlueStar MsgName="Auto_FTP" 
+          xmlns="http://www.cedar.com.tw/bluestar/" 
+          RqUid="12345678-1234-1234-1234-123456789012" 
+          App="XML">
+    <autoftpfun>162F_FTP</autoftpfun>
+    <TxCod>162</TxCod>
+    <BrkCod>1480</BrkCod>
+    <BrokerNoLen>04</BrokerNoLen>
+    <BrokerNo>1480</BrokerNo>
+    <MarketTypeLen>01</MarketTypeLen>
+    <MarketType>0</MarketType>
+    <FileNo>000001</FileNo>
+</BlueStar>
