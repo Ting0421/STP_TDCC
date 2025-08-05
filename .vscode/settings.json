@@ -11,6 +11,8 @@
     },
     "isort.args": [
         "--profile",
-        "black"
+        "black",
+        "--line-length",
+        "120"
     ]
 }

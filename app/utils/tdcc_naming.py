@@ -1,18 +1,20 @@
-from typing import List, Optional
-from app.utils.timezone import get_date_string
-import zipfile
 import os
+import zipfile
+from typing import List, Optional
+
+from app.utils.timezone import get_date_string
+
 
 class TDCCNamingUtils:
     """TDCC檔案命名工具類"""
-    
+
     @staticmethod
     def generate_success_filename(
         participant_code: str,
         transaction_code: str,
         options: Optional[List[str]] = None,
         sequence: str = "999999",
-        date_str: Optional[str] = None
+        date_str: Optional[str] = None,
     ) -> str:
         """
         生成成功處理檔案名稱 (.ZIP)
@@ -20,23 +22,23 @@ class TDCCNamingUtils:
         """
         if date_str is None:
             date_str = get_date_string()
-        
+
         base_name = f"{participant_code}_{transaction_code}_{date_str}"
-        
+
         if options:
             options_str = "_".join(options)
             base_name += f"_{options_str}"
-        
+
         base_name += f"_{sequence}.ZIP"
         return base_name
-    
+
     @staticmethod
     def generate_failure_filename(
         participant_code: str,
         transaction_code: str,
         options: Optional[List[str]] = None,
         sequence: str = "999999",
-        date_str: Optional[str] = None
+        date_str: Optional[str] = None,
     ) -> str:
         """
         生成失敗處理檔案名稱 (.XML)
@@ -44,23 +46,23 @@ class TDCCNamingUtils:
         """
         if date_str is None:
             date_str = get_date_string()
-        
+
         base_name = f"{participant_code}_{transaction_code}_{date_str}"
-        
+
         if options:
             options_str = "_".join(options)
             base_name += f"_{options_str}"
-        
+
         base_name += f"_{sequence}.XML"
         return base_name
-    
+
     @staticmethod
     def generate_temp_txt_filename(
         participant_code: str,
         transaction_code: str,
         options: Optional[List[str]] = None,
         sequence: str = "999999",
-        date_str: Optional[str] = None
+        date_str: Optional[str] = None,
     ) -> str:
         """
         生成臨時TXT檔案名稱（壓縮前）
@@ -68,29 +70,29 @@ class TDCCNamingUtils:
         """
         if date_str is None:
             date_str = get_date_string()
-        
+
         base_name = f"{participant_code}_{transaction_code}_{date_str}"
-        
+
         if options:
             options_str = "_".join(options)
             base_name += f"_{options_str}"
-        
+
         base_name += f"_{sequence}.TXT"
         return base_name
-    
+
     @staticmethod
     def create_zip_from_txt(txt_file_path: str, zip_file_path: str) -> bool:
         """
         將TXT檔案壓縮為ZIP檔案
         """
         try:
-            with zipfile.ZipFile(zip_file_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
+            with zipfile.ZipFile(zip_file_path, "w", zipfile.ZIP_DEFLATED) as zipf:
                 zipf.write(txt_file_path, os.path.basename(txt_file_path))
             return True
         except Exception as e:
             print(f"壓縮檔案失敗: {str(e)}")
             return False
-    
+
     @staticmethod
     def generate_error_xml_content(error_message: str, transaction_code: str) -> str:
         """
@@ -110,7 +112,7 @@ class TDCCNamingUtils:
         解析序號，夜間靜態資料使用999999，日間動態資料使用6位數字
         """
         # 如果有指定序號則使用，否則使用999999作為預設
-        file_no = request_data.get('file_no', '999999')
+        file_no = request_data.get("file_no", "999999")
         if file_no and len(file_no) == 6 and file_no.isdigit():
             return file_no
         return "999999"
