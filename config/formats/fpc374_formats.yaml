@@ -1,0 +1,516 @@
+# FPC_374 借券查詢收檔格式定義
+# 依據：集保資訊自動化收檔媒體格式說明書 - FPC_374_收檔媒體格式說明書.pdf
+# 首筆記錄長度：55字元 (所有Option皆使用相同格式)
+# 明細記錄長度：Option1和2為55字元，Option5和6為67字元
+
+fpc374:
+  transaction_code: "374"
+  description: "借券查詢收檔"
+  
+  # Option1=1: 借券查詢
+  borrow_inquiry:
+    option1: "1"
+    description: "借券查詢"
+    header_record_length: 55
+    detail_record_length: 55
+    
+    header:
+      fields:
+        - name: "record_length"
+          type: "9"
+          length: 3
+          value: "055"
+          description: "記錄長度"
+        - name: "transaction_code"
+          type: "9"
+          length: 3
+          value: "374"
+          description: "交易代號"
+        - name: "query_date"
+          type: "X"
+          length: 9
+          source: "dynamic"
+          format: "roc_date"
+          description: "查詢日期(民國年)"
+        - name: "query_time"
+          type: "X"
+          length: 8
+          source: "dynamic"
+          description: "查詢時間"
+        - name: "sequence"
+          type: "9"
+          length: 9
+          source: "request"
+          description: "交易序號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "total_records"
+          type: "9"
+          length: 9
+          value: "000000000"
+          description: "總筆數"
+        - name: "filler"
+          type: "X"
+          length: 10
+          value: ""
+          description: "保留欄位"
+    
+    detail:
+      fields:
+        - name: "stock_code"
+          type: "X"
+          length: 6
+          source: "mock"
+          description: "證券代號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "borrow_date"
+          type: "X"
+          length: 8
+          source: "mock"
+          format: "date_yyyymmdd"
+          description: "借券日期(西元年)"
+        - name: "borrow_quantity"
+          type: "9"
+          length: 13
+          source: "mock"
+          description: "借券股數"
+        - name: "borrow_amount"
+          type: "9"
+          length: 13
+          source: "mock"
+          description: "借券金額"
+        - name: "borrow_status"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "借券狀態"
+        - name: "account_no"
+          type: "X"
+          length: 7
+          source: "mock"
+          description: "帳號"
+        - name: "reserved"
+          type: "X"
+          length: 3
+          value: ""
+          description: "保留欄位"
+    
+    trailer:
+      fields:
+        - name: "end_record"
+          type: "9"
+          length: 55
+          value: "9"
+          repeat: true
+          description: "檔案結束記錄"
+          
+    mock_data_config:
+      detail_count_range: [5, 25]
+      stocks: ["2330", "2317", "2454", "2882", "6505", "2891", "2002", "1301", "2412", "2308"]
+      borrow_quantity_range: [1000, 100000]
+      borrow_fee_rates: [50, 100, 150, 200, 250]  # 基點
+      borrow_statuses: ["0", "1", "2"]  # 0=進行中, 1=已歸還, 2=逾期
+      counterparty_codes: ["1234", "5678", "9012", "3456"]
+      accounts: ["A000000001", "A000000002", "A000000003", "A000000004"]
+
+  # Option1=2: 借出查詢
+  lend_inquiry:
+    option1: "2"
+    description: "借出查詢"
+    header_record_length: 55
+    detail_record_length: 55
+    
+    header:
+      fields:
+        - name: "record_length"
+          type: "9"
+          length: 3
+          value: "055"
+          description: "記錄長度"
+        - name: "transaction_code"
+          type: "9"
+          length: 3
+          value: "374"
+          description: "交易代號"
+        - name: "query_date"
+          type: "X"
+          length: 9
+          source: "dynamic"
+          format: "roc_date"
+          description: "查詢日期(民國年)"
+        - name: "query_time"
+          type: "X"
+          length: 8
+          source: "dynamic"
+          description: "查詢時間"
+        - name: "sequence"
+          type: "9"
+          length: 9
+          source: "request"
+          description: "交易序號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "total_records"
+          type: "9"
+          length: 9
+          value: "000000000"
+          description: "總筆數"
+        - name: "filler"
+          type: "X"
+          length: 10
+          value: ""
+          description: "保留欄位"
+    
+    detail:
+      fields:
+        - name: "stock_code"
+          type: "X"
+          length: 6
+          source: "mock"
+          description: "證券代號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "lend_date"
+          type: "X"
+          length: 8
+          source: "mock"
+          format: "date_yyyymmdd"
+          description: "借出日期(西元年)"
+        - name: "lend_quantity"
+          type: "9"
+          length: 13
+          source: "mock"
+          description: "借出股數"
+        - name: "lend_amount"
+          type: "9"
+          length: 13
+          source: "mock"
+          description: "借出金額"
+        - name: "lend_status"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "借出狀態"
+        - name: "account_no"
+          type: "X"
+          length: 7
+          source: "mock"
+          description: "帳號"
+        - name: "reserved"
+          type: "X"
+          length: 3
+          value: ""
+          description: "保留欄位"
+    
+    trailer:
+      fields:
+        - name: "end_record"
+          type: "9"
+          length: 55
+          value: "9"
+          repeat: true
+          description: "檔案結束記錄"
+          
+    mock_data_config:
+      detail_count_range: [3, 20]
+      stocks: ["2330", "2317", "2454", "2882", "6505", "1101", "2881", "2303", "3008", "2886"]
+      lend_quantity_range: [5000, 200000]
+      lend_fee_rates: [30, 50, 80, 120, 180]  # 基點
+      lend_statuses: ["0", "1", "2"]  # 0=進行中, 1=已歸還, 2=部分歸還
+      counterparty_codes: ["2468", "1357", "9876", "2468"]
+      accounts: ["L000000001", "L000000002", "L000000003", "L000000004"]
+      contract_prefixes: ["SLB", "BLB", "CTR"]
+
+  # Option1=5: 借貸證券借出查詢
+  securities_lend:
+    option1: "5"
+    description: "借貸證券借出查詢"
+    header_record_length: 55
+    detail_record_length: 67
+    
+    header:
+      fields:
+        - name: "record_length"
+          type: "9"
+          length: 3
+          value: "055"
+          description: "記錄長度"
+        - name: "transaction_code"
+          type: "9"
+          length: 3
+          value: "374"
+          description: "交易代號"
+        - name: "query_date"
+          type: "X"
+          length: 9
+          source: "dynamic"
+          format: "roc_date"
+          description: "查詢日期(民國年)"
+        - name: "query_time"
+          type: "X"
+          length: 8
+          source: "dynamic"
+          description: "查詢時間"
+        - name: "sequence"
+          type: "9"
+          length: 9
+          source: "request"
+          description: "交易序號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "total_records"
+          type: "9"
+          length: 9
+          value: "000000000"
+          description: "總筆數"
+        - name: "filler"
+          type: "X"
+          length: 10
+          value: ""
+          description: "保留欄位"
+    
+    detail:
+      fields:
+        - name: "stock_code"
+          type: "X"
+          length: 6
+          source: "mock"
+          description: "證券代號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "securities_lend_date"
+          type: "X"
+          length: 8
+          source: "mock"
+          format: "date_yyyymmdd"
+          description: "借貸證券借出日期"
+        - name: "maturity_date"
+          type: "X"
+          length: 8
+          source: "mock"
+          format: "date_yyyymmdd"
+          description: "到期日"
+        - name: "lend_quantity"
+          type: "9"
+          length: 13
+          source: "mock"
+          description: "借出股數"
+        - name: "lend_price"
+          type: "9"
+          length: 8
+          source: "mock"
+          description: "借出價格"
+        - name: "lend_amount"
+          type: "9"
+          length: 13
+          source: "mock"
+          description: "借出金額"
+        - name: "lend_status"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "借出狀態"
+        - name: "account_no"
+          type: "X"
+          length: 7
+          source: "mock"
+          description: "帳號"
+        - name: "reserved"
+          type: "X"
+          length: 1
+          value: ""
+          description: "保留欄位"
+    
+    trailer:
+      fields:
+        - name: "end_record"
+          type: "9"
+          length: 67
+          value: "9"
+          repeat: true
+          description: "檔案結束記錄"
+          
+    mock_data_config:
+      detail_count_range: [2, 15]
+      stocks: ["2330", "2317", "2454", "1101", "1301", "2881", "2882", "2891", "6505", "2303"]
+      lend_quantity_range: [10000, 500000]
+      lend_price_range: [10, 1000]
+      fee_rates: [100, 150, 200, 250, 300]  # 基點
+      collateral_ratios: [110, 120, 130, 140, 150]  # 百分比
+      lend_statuses: ["0", "1", "2", "3"]  # 0=進行中, 1=已到期, 2=提前歸還, 3=違約
+      counterparty_codes: ["123456", "234567", "345678", "456789"]
+      accounts: ["SLB0000001", "SLB0000002", "SLB0000003"]
+
+  # Option1=6: 借貸證券借入查詢
+  securities_borrow:
+    option1: "6"  
+    description: "借貸證券借入查詢"
+    header_record_length: 55
+    detail_record_length: 67
+
+    header:
+      fields:
+        - name: "record_length"
+          type: "9"
+          length: 3
+          value: "055"
+          description: "記錄長度"
+        - name: "transaction_code"
+          type: "9"
+          length: 3
+          value: "374"
+          description: "交易代號"
+        - name: "query_date"
+          type: "X"
+          length: 9
+          source: "dynamic"
+          format: "roc_date"
+          description: "查詢日期(民國年)"
+        - name: "query_time"
+          type: "X"
+          length: 8
+          source: "dynamic"
+          description: "查詢時間"
+        - name: "sequence"
+          type: "9"
+          length: 9
+          source: "request"
+          description: "交易序號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "total_records"
+          type: "9"
+          length: 9
+          value: "000000000"
+          description: "總筆數"
+        - name: "filler"
+          type: "X"
+          length: 10
+          value: ""
+          description: "保留欄位"
+    
+    detail:
+      fields:
+        - name: "stock_code"
+          type: "X"
+          length: 6
+          source: "mock"
+          description: "證券代號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "borrow_date"
+          type: "X"
+          length: 8
+          source: "mock"
+          format: "date_yyyymmdd"
+          description: "借入日期"
+        - name: "maturity_date"
+          type: "X"
+          length: 8
+          source: "mock"
+          format: "date_yyyymmdd"
+          description: "到期日"
+        - name: "borrow_quantity"
+          type: "9"
+          length: 13
+          source: "mock"
+          description: "借入股數"
+        - name: "borrow_price"
+          type: "9"
+          length: 8
+          source: "mock"
+          description: "借入價格"
+        - name: "borrow_amount"
+          type: "9"
+          length: 13
+          source: "mock"
+          description: "借入金額"
+        - name: "borrow_status"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "借入狀態"
+        - name: "account_no"
+          type: "X"
+          length: 7
+          source: "mock"
+          description: "帳號"
+        - name: "reserved"
+          type: "X"
+          length: 1
+          value: ""
+          description: "保留欄位"
+    
+    trailer:
+      fields:
+        - name: "end_record"
+          type: "9"
+          length: 67
+          value: "9"
+          repeat: true
+          description: "檔案結束記錄"
+          
+    mock_data_config:
+      detail_count_range: [1, 12]
+      stocks: ["2330", "2317", "2454", "1101", "1301", "2881", "2882", "6505", "2303", "3008"]
+      borrow_quantity_range: [5000, 300000]
+      borrow_price_range: [10, 800]
+      fee_amounts: [1000, 2000, 3000, 5000, 8000]
+      borrow_statuses: ["0", "1", "2", "3"]  # 0=進行中, 1=已歸還, 2=部分歸還, 3=逾期
+      counterparty_codes: ["987654", "876543", "765432", "654321"]
+      accounts: ["SLB1000001", "SLB1000002", "SLB1000003"]
+
+# 模擬資料範本
+mock_data:
+  stocks:
+    - code: "2330"
+      name: "台積電"
+    - code: "2317"
+      name: "鴻海"
+    - code: "2454"
+      name: "聯發科"
+    - code: "2882"
+      name: "國泰金"
+    - code: "6505"
+      name: "台塑化"
+    - code: "2891"
+      name: "中信金"
+    - code: "2002"
+      name: "中鋼"
+    - code: "1301"
+      name: "台塑"
+    - code: "2412"
+      name: "中華電"
+    - code: "2308"
+      name: "台達電"
+      
+  query_types:
+    "1": "借券查詢"
+    "2": "借出查詢"
+    "5": "借貸證券借出查詢"
+    "6": "借貸證券借入查詢"

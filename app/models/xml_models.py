@@ -63,6 +63,31 @@ class FPC182Request(BaseFPCRequest):
     option1: str = Field(default="0", description="市場別: 0=集中市場,1=櫃檯市場")
 
 
+class FPC185Request(BaseFPCRequest):
+    stock_no_len: str = Field(default="06", description="證券代號長度(16進制)")
+    stock_no: str = Field(default="999999", description="證券代號, 999999表全部")
+    option1_len: str = Field(default="01", description="交易類型長度(16進制)")
+    option1: str = Field(default="1", description="交易類型: 1=一般-新台幣,2=一般-外幣,4=證金/天然災害標購")
+    option2_len: str = Field(default="01", description="市場別長度(16進制)")
+    option2: str = Field(default="0", description="市場別: 0=上市,1=上櫃,2=興櫃")
+
+
+class FPC374Request(BaseFPCRequest):
+    stock_no_len: str = Field(default="06", description="證券代號長度(16進制)")
+    stock_no: str = Field(default="999999", description="證券代號, 999999表全部")
+    take_borrow_date_len: str = Field(default="08", description="借出期間長度(16進制)")
+    take_borrow_date: str = Field(default="00000000", description="借出期間(YYYYMMDD), 00000000表不限制")
+    option1_len: str = Field(default="01", description="查詢類型長度(16進制)")
+    option1: str = Field(default="1", description="查詢類型: 1=借券查詢,2=借出查詢,5=借貸證券借出查詢,6=借貸證券借入查詢")
+
+
+class FPC781Request(BaseFPCRequest):
+    stock_no_len: str = Field(default="06", description="證券代號長度(16進制)")
+    stock_no: str = Field(default="999999", description="證券代號, 999999表全部")
+    option1_len: str = Field(default="01", description="查詢類型長度(16進制)")
+    option1: str = Field(default="0", description="查詢類型: 0=全部,1=款項,2=證券")
+
+
 class APIResponse(BaseModel):
     success: bool
     message: str

@@ -1,0 +1,154 @@
+# FPC185 標購管理收檔 XML模板配置
+# 版本: 1.0
+# 描述: 定義FPC185的XML結構解析規則和模板
+
+# 繼承通用欄位定義
+extends: "./common_fields.yaml"
+
+metadata:
+  transaction_code: "185"
+  function_code: "185F_FTP"
+  description: "標購管理收檔"
+  version: "1.0"
+  supported_options:
+    option1: ["1", "2", "4"]  # 1=一般-新台幣, 2=一般-外幣, 4=證金/天然災害標購
+    option2: ["0", "1", "2"]  # 0=上市, 1=上櫃, 2=興櫃
+
+# FPC185專用欄位配置
+fields_config:
+  # 使用的欄位列表 (引用common_fields.yaml中定義的欄位)
+  required_fields:
+    - "autoftpfun"     # 業務訊息代碼 (185F_FTP)
+    - "TxCod"         # 交易代號 (185)
+    - "BrkCod"        # 參加人代號
+    - "BrokerNoLen"   # 證商代號長度(16進制)
+    - "BrokerNo"      # 證商代號
+    - "StockNoLen"    # 證券代號長度(16進制)
+    - "StockNo"       # 證券代號 (999999表全部)
+    - "Option1Len"    # 選項1長度(16進制)
+    - "Option1"       # 交易類型(1=一般-新台幣,2=一般-外幣,4=證金/天然災害標購)
+    - "Option2Len"    # 選項2長度(16進制)
+    - "Option2"       # 市場別(0=上市,1=上櫃,2=興櫃)
+    - "FileNo"        # 檔案序號
+
+  # FPC185特定的預設值覆蓋
+  default_overrides:
+    TxCod: "185"
+    autoftpfun: "185F_FTP"
+    BrokerNoLen: "04"    # 預設4位
+    BrokerNo: "0001"
+    StockNoLen: "06"
+    StockNo: "999999"    # 預設查詢全部
+    Option1Len: "01"
+    Option1: "1"         # 預設一般-新台幣
+    Option2Len: "01"
+    Option2: "0"         # 預設上市
+
+  # FPC185特定的驗證規則
+  validation_overrides:
+    required_fields: ["autoftpfun", "TxCod", "BrkCod"]
+
+# 回應文件生成設定
+response_generation:
+  # 檔案命名規則 (FPC185有option1和option2)
+  file_naming:
+    options_included: ["option1", "option2"]  # 檔名包含的選項 (格式：參加人_交易代號_日期_option1_option2_序號)
+    
+  # 訊息模板
+  messages:
+    success:
+      "1_0": "FPC185一般-新台幣上市標購管理收檔處理完成"
+      "1_1": "FPC185一般-新台幣上櫃標購管理收檔處理完成"
+      "1_2": "FPC185一般-新台幣興櫃標購管理收檔處理完成"
+      "2_0": "FPC185一般-外幣上市標購管理收檔處理完成"
+      "2_1": "FPC185一般-外幣上櫃標購管理收檔處理完成"
+      "2_2": "FPC185一般-外幣興櫃標購管理收檔處理完成"
+      "4_0": "FPC185證金/天然災害標購上市標購管理收檔處理完成"
+      "4_1": "FPC185證金/天然災害標購上櫃標購管理收檔處理完成"
+      "4_2": "FPC185證金/天然災害標購興櫃標購管理收檔處理完成"
+    error: "FPC185標購管理收檔處理失敗: {error_message}"
+
+# 資料格式配置參考
+format_config_reference:
+  path: "./config/formats/fpc185_formats.yaml"
+  format_mapping:
+    "1_0": "twd_listed"
+    "1_1": "twd_otc"
+    "1_2": "twd_emerging"
+    "2_0": "foreign_listed"
+    "2_1": "foreign_otc"
+    "2_2": "foreign_emerging"
+    "4_0": "special_listed"
+    "4_1": "special_otc"
+    "4_2": "special_emerging"
+
+# 測試資料模板
+test_templates:
+  option1_1_option2_0:  # 一般-新台幣/上市
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-185-1-0" App="XML">
+          <version>1.0</version>
+          <autoftpfun>185F_FTP</autoftpfun>
+          <TxCod>185</TxCod>
+          <BrkCod>1480</BrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>0001</BrokerNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>999999</StockNo>
+          <Option1Len>01</Option1Len>
+          <Option1>1</Option1>
+          <Option2Len>01</Option2Len>
+          <Option2>0</Option2>
+          <FileNo>000000001</FileNo>
+      </BlueStar>
+    expected_result:
+      option1: "1"
+      option2: "0"
+      format_name: "twd_listed"
+      
+  option1_2_option2_1:  # 一般-外幣/上櫃
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-185-2-1" App="XML">
+          <version>1.0</version>
+          <autoftpfun>185F_FTP</autoftpfun>
+          <TxCod>185</TxCod>
+          <BrkCod>1480</BrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>0001</BrokerNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>999999</StockNo>
+          <Option1Len>01</Option1Len>
+          <Option1>2</Option1>
+          <Option2Len>01</Option2Len>
+          <Option2>1</Option2>
+          <FileNo>000000001</FileNo>
+      </BlueStar>
+    expected_result:
+      option1: "2"
+      option2: "1"
+      format_name: "foreign_otc"
+      
+  option1_4_option2_0:  # 證金/天然災害標購/上市
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-185-4-0" App="XML">
+          <version>1.0</version>
+          <autoftpfun>185F_FTP</autoftpfun>
+          <TxCod>185</TxCod>
+          <BrkCod>1480</BrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>0001</BrokerNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>999999</StockNo>
+          <Option1Len>01</Option1Len>
+          <Option1>4</Option1>
+          <Option2Len>01</Option2Len>
+          <Option2>0</Option2>
+          <FileNo>000000001</FileNo>
+      </BlueStar>
+    expected_result:
+      option1: "4"
+      option2: "0"
+      format_name: "special_listed"

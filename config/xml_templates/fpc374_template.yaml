@@ -1,0 +1,162 @@
+# FPC374 借券查詢收檔 XML模板配置
+# 版本: 1.0
+# 描述: 定義FPC374的XML結構解析規則和模板
+
+# 繼承通用欄位定義
+extends: "./common_fields.yaml"
+
+metadata:
+  transaction_code: "374"
+  function_code: "374F_FTP"
+  description: "借券查詢收檔"
+  version: "1.0"
+  supported_options:
+    option1: ["1", "2", "5", "6"]  # 1=借券查詢, 2=借出查詢, 5=借貸證券借出查詢, 6=借貸證券借入查詢
+
+# FPC374專用欄位配置
+fields_config:
+  # 使用的欄位列表 (引用common_fields.yaml中定義的欄位)
+  required_fields:
+    - "autoftpfun"       # 業務訊息代碼 (374F_FTP)
+    - "TxCod"           # 交易代號 (374)
+    - "BrkCod"          # 參加人代號
+    - "BrokerNoLen"     # 證商代號長度(16進制)
+    - "BrokerNo"        # 證商代號
+    - "StockNoLen"      # 證券代號長度(16進制)
+    - "StockNo"         # 證券代號 (999999表全部)
+    - "TakeBorrowDateLen" # 借出期間長度(16進制)
+    - "TakeBorrowDate"  # 借出期間(YYYYMMDD)
+    - "Option1Len"      # 選項1長度(16進制)
+    - "Option1"         # 查詢類型(1=借券查詢,2=借出查詢,5=借貸證券借出查詢,6=借貸證券借入查詢)
+    - "FileNo"          # 檔案序號
+
+  # FPC374特定的預設值覆蓋
+  default_overrides:
+    TxCod: "374"
+    autoftpfun: "374F_FTP"
+    BrokerNoLen: "04"      # 預設4位
+    BrokerNo: "0001"
+    StockNoLen: "06"
+    StockNo: "999999"      # 預設查詢全部
+    TakeBorrowDateLen: "08"  # 預設8位
+    TakeBorrowDate: "00000000"  # 預設空白代表不限制
+    Option1Len: "01"
+    Option1: "1"           # 預設借券查詢
+
+  # FPC374特定的驗證規則
+  validation_overrides:
+    required_fields: ["autoftpfun", "TxCod", "BrkCod"]
+
+# 回應文件生成設定
+response_generation:
+  # 檔案命名規則 (FPC374只有option1)
+  file_naming:
+    options_included: ["option1"]  # 檔名包含的選項 (格式：參加人_交易代號_日期_option1_序號)
+    
+  # 訊息模板
+  messages:
+    success:
+      "1": "FPC374借券查詢收檔處理完成"
+      "2": "FPC374借出查詢收檔處理完成"
+      "5": "FPC374借貸證券借出查詢收檔處理完成"
+      "6": "FPC374借貸證券借入查詢收檔處理完成"
+    error: "FPC374借券查詢收檔處理失敗: {error_message}"
+
+# 資料格式配置參考
+format_config_reference:
+  path: "./config/formats/fpc374_formats.yaml"
+  format_mapping:
+    "1": "borrow_inquiry"
+    "2": "lend_inquiry"
+    "5": "securities_lend"
+    "6": "securities_borrow"
+
+# 測試資料模板
+test_templates:
+  option1_1:  # 借券查詢
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-374-1" App="XML">
+          <version>1.0</version>
+          <autoftpfun>374F_FTP</autoftpfun>
+          <TxCod>374</TxCod>
+          <BrkCod>1480</BrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>0001</BrokerNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>999999</StockNo>
+          <TakeBorrowDateLen>08</TakeBorrowDateLen>
+          <TakeBorrowDate>00000000</TakeBorrowDate>
+          <Option1Len>01</Option1Len>
+          <Option1>1</Option1>
+          <FileNo>000000001</FileNo>
+      </BlueStar>
+    expected_result:
+      option1: "1"
+      format_name: "borrow_inquiry"
+      
+  option1_2:  # 借出查詢
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-374-2" App="XML">
+          <version>1.0</version>
+          <autoftpfun>374F_FTP</autoftpfun>
+          <TxCod>374</TxCod>
+          <BrkCod>1480</BrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>0001</BrokerNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>999999</StockNo>
+          <TakeBorrowDateLen>08</TakeBorrowDateLen>
+          <TakeBorrowDate>00000000</TakeBorrowDate>
+          <Option1Len>01</Option1Len>
+          <Option1>2</Option1>
+          <FileNo>000000001</FileNo>
+      </BlueStar>
+    expected_result:
+      option1: "2"
+      format_name: "lend_inquiry"
+      
+  option1_5:  # 借貸證券借出查詢
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-374-5" App="XML">
+          <version>1.0</version>
+          <autoftpfun>374F_FTP</autoftpfun>
+          <TxCod>374</TxCod>
+          <BrkCod>1480</BrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>0001</BrokerNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>999999</StockNo>
+          <TakeBorrowDateLen>08</TakeBorrowDateLen>
+          <TakeBorrowDate>00000000</TakeBorrowDate>
+          <Option1Len>01</Option1Len>
+          <Option1>5</Option1>
+          <FileNo>000000001</FileNo>
+      </BlueStar>
+    expected_result:
+      option1: "5"
+      format_name: "securities_lend"
+      
+  option1_6:  # 借貸證券借入查詢
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-374-6" App="XML">
+          <version>1.0</version>
+          <autoftpfun>374F_FTP</autoftpfun>
+          <TxCod>374</TxCod>
+          <BrkCod>1480</BrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>0001</BrokerNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>999999</StockNo>
+          <TakeBorrowDateLen>08</TakeBorrowDateLen>
+          <TakeBorrowDate>00000000</TakeBorrowDate>
+          <Option1Len>01</Option1Len>
+          <Option1>6</Option1>
+          <FileNo>000000001</FileNo>
+      </BlueStar>
+    expected_result:
+      option1: "6"
+      format_name: "securities_borrow"

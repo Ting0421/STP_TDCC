@@ -51,8 +51,7 @@ fields_config:
 response_generation:
   # 檔案命名規則 (FPC165有option1和option2)
   file_naming:
-    options_included: ["stock_no", "option1", "option2"]  # 檔名包含的選項
-    options_when_all_stocks: ["option1", "option2"]       # 當stock_no=999999時包含的選項
+    options_included: ["option1", "option2"]  # 檔名包含的選項 (格式：參加人_交易代號_日期_option1_option2_序號)
     
   # 訊息模板
   messages:

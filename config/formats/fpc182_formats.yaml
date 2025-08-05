@@ -1,0 +1,450 @@
+# FPC_182 證券庫存餘額收檔格式定義
+# 依據：集保資訊自動化收檔媒體格式說明書 - FPC_182_收檔媒體格式說明書.pdf
+# 記錄長度：140字元 (所有Option1皆使用相同格式)
+
+fpc182:
+  transaction_code: "182"
+  description: "證券庫存餘額收檔"
+  
+  # Option1=0: 全部餘額
+  all_balance:
+    option1: "0"
+    description: "全部餘額"
+    record_length: 140
+    
+    header:
+      fields:
+        - name: "record_length"
+          type: "9"
+          length: 3
+          value: "140"
+          description: "記錄長度"
+        - name: "transaction_code"
+          type: "9"
+          length: 3
+          value: "182"
+          description: "交易代號"
+        - name: "query_date"
+          type: "X"
+          length: 9
+          source: "dynamic"
+          format: "roc_date"
+          description: "查詢日期(民國年)"
+        - name: "query_time"
+          type: "X"
+          length: 8
+          source: "dynamic"
+          description: "查詢時間"
+        - name: "sequence"
+          type: "9"
+          length: 9
+          source: "request"
+          description: "交易序號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "total_records"
+          type: "9"
+          length: 9
+          value: "000000000"
+          description: "總筆數"
+        - name: "total_balance"
+          type: "9"
+          length: 15
+          value: "000000000000000"
+          description: "總餘額"
+        - name: "filler"
+          type: "X"
+          length: 80
+          value: ""
+          description: "保留欄位"
+    
+    detail:
+      fields:
+        - name: "stock_code"
+          type: "X"
+          length: 6
+          source: "mock"
+          description: "證券代號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "account_seq"
+          type: "9"
+          length: 7
+          source: "mock"
+          description: "帳號流水號"
+        - name: "balance_date"
+          type: "X"
+          length: 8
+          source: "mock"
+          format: "date_yyyymmdd"
+          description: "餘額日期(西元年)"
+        - name: "balance_amount"
+          type: "9"
+          length: 13
+          source: "mock"
+          description: "餘額股數"
+        - name: "balance_sign"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "餘額正負號(+/-)"
+        - name: "stock_type"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "證券類型"
+        - name: "market_type"
+          type: "X"
+          length: 1
+          source: "request_option1"
+          description: "市場別(0=集中,1=櫃檯)"
+        - name: "settlement_status"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "交割狀態"
+        - name: "custody_account"
+          type: "X"
+          length: 10
+          source: "mock"
+          description: "保管帳號"
+        - name: "sub_account"
+          type: "X"
+          length: 3
+          source: "mock"
+          description: "子帳號"
+        - name: "reserved"
+          type: "X"
+          length: 85
+          value: ""
+          description: "保留欄位"
+    
+    trailer:
+      fields:
+        - name: "end_record"
+          type: "9"
+          length: 140
+          value: "9"
+          repeat: true
+          description: "檔案結束記錄"
+          
+    mock_data_config:
+      detail_count_range: [5, 25]
+      stocks: ["2330", "2317", "2454", "2882", "6505", "2891", "2002", "1301", "2412", "2308"]
+      account_seq_range: [1000000, 9999999]
+      balance_amount_range: [1000, 1000000]
+      balance_signs: ["+", "-"]
+      stock_types: ["1", "2", "3"]
+      settlement_statuses: ["0", "1", "2"]
+      custody_accounts: ["C000000001", "C000000002", "C000000003"]
+      sub_accounts: ["001", "002", "003", "004", "005"]
+
+  # Option1=1: 正餘額
+  positive_balance:
+    option1: "1"
+    description: "正餘額"
+    record_length: 140
+    
+    header:
+      fields:
+        - name: "record_length"
+          type: "9"
+          length: 3
+          value: "140"
+          description: "記錄長度"
+        - name: "transaction_code"
+          type: "9"
+          length: 3
+          value: "182"
+          description: "交易代號"
+        - name: "query_date"
+          type: "X"
+          length: 9
+          source: "dynamic"
+          format: "roc_date"
+          description: "查詢日期(民國年)"
+        - name: "query_time"
+          type: "X"
+          length: 8
+          source: "dynamic"
+          description: "查詢時間"
+        - name: "sequence"
+          type: "9"
+          length: 9
+          source: "request"
+          description: "交易序號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "total_records"
+          type: "9"
+          length: 9
+          value: "000000000"
+          description: "總筆數"
+        - name: "total_balance"
+          type: "9"
+          length: 15
+          value: "000000000000000"
+          description: "總餘額"
+        - name: "filler"
+          type: "X"
+          length: 80
+          value: ""
+          description: "保留欄位"
+    
+    detail:
+      fields:
+        - name: "stock_code"
+          type: "X"
+          length: 6
+          source: "mock"
+          description: "證券代號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "account_seq"
+          type: "9"
+          length: 7
+          source: "mock"
+          description: "帳號流水號"
+        - name: "balance_date"
+          type: "X"
+          length: 8
+          source: "mock"
+          format: "date_yyyymmdd"
+          description: "餘額日期(西元年)"
+        - name: "balance_amount"
+          type: "9"
+          length: 13
+          source: "mock"
+          description: "餘額股數"
+        - name: "balance_sign"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "餘額正負號(+/-)"
+        - name: "stock_type"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "證券類型"
+        - name: "market_type"
+          type: "X"
+          length: 1
+          source: "request_option1"
+          description: "市場別(0=集中,1=櫃檯)"
+        - name: "settlement_status"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "交割狀態"
+        - name: "custody_account"
+          type: "X"
+          length: 10
+          source: "mock"
+          description: "保管帳號"
+        - name: "sub_account"
+          type: "X"
+          length: 3
+          source: "mock"
+          description: "子帳號"
+        - name: "reserved"
+          type: "X"
+          length: 85
+          value: ""
+          description: "保留欄位"
+    
+    trailer:
+      fields:
+        - name: "end_record"
+          type: "9"
+          length: 140
+          value: "9"
+          repeat: true
+          description: "檔案結束記錄"
+          
+    mock_data_config:
+      detail_count_range: [5, 25]
+      stocks: ["2330", "2317", "2454", "2882", "6505", "2891", "2002", "1301", "2412", "2308"]
+      account_seq_range: [1000000, 9999999]
+      balance_amount_range: [1000, 1000000]
+      stock_types: ["1", "2", "3"]
+      settlement_statuses: ["0", "1", "2"]
+      custody_accounts: ["C000000001", "C000000002", "C000000003"]
+      sub_accounts: ["001", "002", "003", "004", "005"]
+
+  # Option1=2: 負餘額
+  negative_balance:
+    option1: "2"
+    description: "負餘額"
+    record_length: 140
+    
+    header:
+      fields:
+        - name: "record_length"
+          type: "9"
+          length: 3
+          value: "140"
+          description: "記錄長度"
+        - name: "transaction_code"
+          type: "9"
+          length: 3
+          value: "182"
+          description: "交易代號"
+        - name: "query_date"
+          type: "X"
+          length: 9
+          source: "dynamic"
+          format: "roc_date"
+          description: "查詢日期(民國年)"
+        - name: "query_time"
+          type: "X"
+          length: 8
+          source: "dynamic"
+          description: "查詢時間"
+        - name: "sequence"
+          type: "9"
+          length: 9
+          source: "request"
+          description: "交易序號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "total_records"
+          type: "9"
+          length: 9
+          value: "000000000"
+          description: "總筆數"
+        - name: "total_balance"
+          type: "9"
+          length: 15
+          value: "000000000000000"
+          description: "總餘額"
+        - name: "filler"
+          type: "X"
+          length: 80
+          value: ""
+          description: "保留欄位"
+    
+    detail:
+      fields:
+        - name: "stock_code"
+          type: "X"
+          length: 6
+          source: "mock"
+          description: "證券代號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "account_seq"
+          type: "9"
+          length: 7
+          source: "mock"
+          description: "帳號流水號"
+        - name: "balance_date"
+          type: "X"
+          length: 8
+          source: "mock"
+          format: "date_yyyymmdd"
+          description: "餘額日期(西元年)"
+        - name: "balance_amount"
+          type: "9"
+          length: 13
+          source: "mock"
+          description: "餘額股數"
+        - name: "balance_sign"
+          type: "X"
+          length: 1
+          value: "-"
+          description: "餘額正負號(-)"
+        - name: "stock_type"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "證券類型"
+        - name: "market_type"
+          type: "X"
+          length: 1
+          source: "request_option1"
+          description: "市場別(0=集中,1=櫃檯)"
+        - name: "settlement_status"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "交割狀態"
+        - name: "custody_account"
+          type: "X"
+          length: 10
+          source: "mock"
+          description: "保管帳號"
+        - name: "sub_account"
+          type: "X"
+          length: 3
+          source: "mock"
+          description: "子帳號"
+        - name: "reserved"
+          type: "X"
+          length: 85
+          value: ""
+          description: "保留欄位"
+    
+    trailer:
+      fields:
+        - name: "end_record"
+          type: "9"
+          length: 140
+          value: "9"
+          repeat: true
+          description: "檔案結束記錄"
+          
+    mock_data_config:
+      detail_count_range: [2, 10]
+      stocks: ["2330", "2317", "2454", "2882", "6505", "2891", "2002", "1301", "2412", "2308"]
+      account_seq_range: [1000000, 9999999]
+      balance_amount_range: [100, 50000]
+      stock_types: ["1", "2", "3"]
+      settlement_statuses: ["0", "1", "2"]
+      custody_accounts: ["C000000001", "C000000002", "C000000003"]
+      sub_accounts: ["001", "002", "003", "004", "005"]
+
+# 模擬資料範本
+mock_data:
+  stocks:
+    - code: "2330"
+      name: "台積電"
+    - code: "2317" 
+      name: "鴻海"
+    - code: "2454"
+      name: "聯發科"
+    - code: "2882"
+      name: "國泰金"
+    - code: "6505"
+      name: "台塑化"
+    - code: "2891"
+      name: "中信金"
+    - code: "2002"
+      name: "中鋼"
+    - code: "1301"
+      name: "台塑"
+    - code: "2412"
+      name: "中華電"
+    - code: "2308"
+      name: "台達電"
+      
+  market_types:
+    "0": "集中市場"
+    "1": "櫃檯市場"

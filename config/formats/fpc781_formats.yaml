@@ -1,0 +1,463 @@
+# FPC_781 證券劃撥失敗查詢收檔格式定義
+# 依據：集保資訊自動化收檔媒體格式說明書 - FPC_781_收檔媒體格式說明書.pdf
+# 首筆記錄長度：55字元 (所有Option皆使用相同格式)
+# 明細記錄長度：120字元 (所有Option皆使用相同格式)
+
+fpc781:
+  transaction_code: "781"
+  description: "證券劃撥失敗查詢收檔"
+  
+  # Option1=0: 全部
+  all_types:
+    option1: "0"
+    description: "全部"
+    header_record_length: 55
+    detail_record_length: 120
+    
+    header:
+      fields:
+        - name: "record_length"
+          type: "9"
+          length: 3
+          value: "055"
+          description: "記錄長度"
+        - name: "transaction_code"
+          type: "9"
+          length: 3
+          value: "781"
+          description: "交易代號"
+        - name: "query_date"
+          type: "X"
+          length: 9
+          source: "dynamic"
+          format: "roc_date"
+          description: "查詢日期(民國年)"
+        - name: "query_time"
+          type: "X"
+          length: 8
+          source: "dynamic"
+          description: "查詢時間"
+        - name: "sequence"
+          type: "9"
+          length: 9
+          source: "request"
+          description: "交易序號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "total_records"
+          type: "9"
+          length: 9
+          value: "000000000"
+          description: "總筆數"
+        - name: "filler"
+          type: "X"
+          length: 10
+          value: ""
+          description: "保留欄位"
+    
+    detail:
+      fields:
+        - name: "transfer_date"
+          type: "X"
+          length: 8
+          source: "mock"
+          format: "date_yyyymmdd"
+          description: "劃撥日期(西元年)"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "stock_code"
+          type: "X"
+          length: 6
+          source: "mock"
+          description: "證券代號"
+        - name: "transfer_type"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "劃撥類型"
+        - name: "transfer_quantity"
+          type: "9"
+          length: 15
+          source: "mock"
+          description: "劃撥股數"
+        - name: "transfer_amount"
+          type: "9"
+          length: 15
+          source: "mock"
+          description: "劃撥金額"
+        - name: "fail_reason_code"
+          type: "X"
+          length: 3
+          source: "mock"
+          description: "失敗原因代碼"
+        - name: "fail_reason_desc"
+          type: "X"
+          length: 20
+          source: "mock"
+          description: "失敗原因說明"
+        - name: "account_no"
+          type: "X"
+          length: 12
+          source: "mock"
+          description: "帳號"
+        - name: "counterparty_code"
+          type: "X"
+          length: 4
+          source: "mock"
+          description: "對手方代號"
+        - name: "transfer_ref_no"
+          type: "X"
+          length: 15
+          source: "mock"
+          description: "劃撥參考號碼"
+        - name: "processing_status"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "處理狀態"
+        - name: "reserved"
+          type: "X"
+          length: 16
+          value: ""
+          description: "保留欄位"
+    
+    trailer:
+      fields:
+        - name: "end_record"
+          type: "9"
+          length: 120
+          value: "9"
+          repeat: true
+          description: "檔案結束記錄"
+          
+    mock_data_config:
+      detail_count_range: [5, 30]
+      stocks: ["2330", "2317", "2454", "2882", "6505", "2891", "2002", "1301", "2412", "2308"]
+      transfer_types: ["1", "2", "3"]  # 1=款項, 2=證券, 3=其他
+      transfer_quantity_range: [1000, 500000]
+      transfer_amount_range: [10000, 10000000]
+      fail_reason_codes: ["001", "002", "003", "004", "005"]
+      fail_reason_descs: ["餘額不足", "帳戶凍結", "證券不存在", "系統錯誤", "其他原因"]
+      counterparty_codes: ["1234", "5678", "9012", "3456"]
+      accounts: ["T000000001", "T000000002", "T000000003", "T000000004"]
+      processing_statuses: ["0", "1", "2"]  # 0=待處理, 1=處理中, 2=已完成
+
+  # Option1=1: 款項
+  funds_only:
+    option1: "1"
+    description: "款項"
+    header_record_length: 55
+    detail_record_length: 120
+    
+    header:
+      fields:
+        - name: "record_length"
+          type: "9"
+          length: 3
+          value: "055"
+          description: "記錄長度"
+        - name: "transaction_code"
+          type: "9"
+          length: 3
+          value: "781"
+          description: "交易代號"
+        - name: "query_date"
+          type: "X"
+          length: 9
+          source: "dynamic"
+          format: "roc_date"
+          description: "查詢日期(民國年)"
+        - name: "query_time"
+          type: "X"
+          length: 8
+          source: "dynamic"
+          description: "查詢時間"
+        - name: "sequence"
+          type: "9"
+          length: 9
+          source: "request"
+          description: "交易序號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "total_records"
+          type: "9"
+          length: 9
+          value: "000000000"
+          description: "總筆數"
+        - name: "filler"
+          type: "X"
+          length: 10
+          value: ""
+          description: "保留欄位"
+    
+    detail:
+      fields:
+        - name: "transfer_date"
+          type: "X"
+          length: 8
+          source: "mock"
+          format: "date_yyyymmdd"
+          description: "劃撥日期(西元年)"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "currency_code"
+          type: "X"
+          length: 3
+          value: "TWD"
+          description: "幣別代碼"
+        - name: "transfer_type"
+          type: "X"
+          length: 1
+          value: "1"
+          description: "劃撥類型(1=款項)"
+        - name: "transfer_quantity"
+          type: "9"
+          length: 15
+          value: "000000000000000"
+          description: "劃撥股數(款項為0)"
+        - name: "transfer_amount"
+          type: "9"
+          length: 15
+          source: "mock"
+          description: "劃撥金額"
+        - name: "fail_reason_code"
+          type: "X"
+          length: 3
+          source: "mock"
+          description: "失敗原因代碼"
+        - name: "fail_reason_desc"
+          type: "X"
+          length: 20
+          source: "mock"
+          description: "失敗原因說明"
+        - name: "account_no"
+          type: "X"
+          length: 12
+          source: "mock"
+          description: "帳號"
+        - name: "counterparty_code"
+          type: "X"
+          length: 4
+          source: "mock"
+          description: "對手方代號"
+        - name: "transfer_ref_no"
+          type: "X"
+          length: 15
+          source: "mock"
+          description: "劃撥參考號碼"
+        - name: "processing_status"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "處理狀態"
+        - name: "reserved"
+          type: "X"
+          length: 16
+          value: ""
+          description: "保留欄位"
+    
+    trailer:
+      fields:
+        - name: "end_record"
+          type: "9"
+          length: 120
+          value: "9"
+          repeat: true
+          description: "檔案結束記錄"
+          
+    mock_data_config:
+      detail_count_range: [3, 20]
+      transfer_amount_range: [10000, 5000000]
+      fail_reason_codes: ["001", "002", "005"]
+      fail_reason_descs: ["餘額不足", "帳戶凍結", "其他原因"]
+      counterparty_codes: ["1111", "2222", "3333", "4444"]
+      accounts: ["F000000001", "F000000002", "F000000003"]
+      processing_statuses: ["0", "1", "2"]
+
+  # Option1=2: 證券
+  securities_only:
+    option1: "2"
+    description: "證券"
+    header_record_length: 55
+    detail_record_length: 120
+    
+    header:
+      fields:
+        - name: "record_length"
+          type: "9"
+          length: 3
+          value: "055"
+          description: "記錄長度"
+        - name: "transaction_code"
+          type: "9"
+          length: 3
+          value: "781"
+          description: "交易代號"
+        - name: "query_date"
+          type: "X"
+          length: 9
+          source: "dynamic"
+          format: "roc_date"
+          description: "查詢日期(民國年)"
+        - name: "query_time"
+          type: "X"
+          length: 8
+          source: "dynamic"
+          description: "查詢時間"
+        - name: "sequence"
+          type: "9"
+          length: 9
+          source: "request"
+          description: "交易序號"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "total_records"
+          type: "9"
+          length: 9
+          value: "000000000"
+          description: "總筆數"
+        - name: "filler"
+          type: "X"
+          length: 10
+          value: ""
+          description: "保留欄位"
+    
+    detail:
+      fields:
+        - name: "transfer_date"
+          type: "X"
+          length: 8
+          source: "mock"
+          format: "date_yyyymmdd"
+          description: "劃撥日期(西元年)"
+        - name: "broker_code"
+          type: "X"
+          length: 4
+          source: "request"
+          description: "證商代號"
+        - name: "stock_code"
+          type: "X"
+          length: 6
+          source: "mock"
+          description: "證券代號"
+        - name: "transfer_type"
+          type: "X"
+          length: 1
+          value: "2"
+          description: "劃撥類型(2=證券)"
+        - name: "transfer_quantity"
+          type: "9"
+          length: 15
+          source: "mock"
+          description: "劃撥股數"
+        - name: "transfer_amount"
+          type: "9"
+          length: 15
+          source: "mock"
+          description: "劃撥金額"
+        - name: "fail_reason_code"
+          type: "X"
+          length: 3
+          source: "mock"
+          description: "失敗原因代碼"
+        - name: "fail_reason_desc"
+          type: "X"
+          length: 20
+          source: "mock"
+          description: "失敗原因說明"
+        - name: "account_no"
+          type: "X"
+          length: 12
+          source: "mock"
+          description: "帳號"
+        - name: "counterparty_code"
+          type: "X"
+          length: 4
+          source: "mock"
+          description: "對手方代號"
+        - name: "transfer_ref_no"
+          type: "X"
+          length: 15
+          source: "mock"
+          description: "劃撥參考號碼"
+        - name: "processing_status"
+          type: "X"
+          length: 1
+          source: "mock"
+          description: "處理狀態"
+        - name: "reserved"
+          type: "X"
+          length: 16
+          value: ""
+          description: "保留欄位"
+    
+    trailer:
+      fields:
+        - name: "end_record"
+          type: "9"
+          length: 120
+          value: "9"
+          repeat: true
+          description: "檔案結束記錄"
+          
+    mock_data_config:
+      detail_count_range: [2, 25]
+      stocks: ["2330", "2317", "2454", "2882", "6505", "1101", "2881", "2303"]
+      transfer_quantity_range: [1000, 100000]
+      transfer_amount_range: [50000, 2000000]
+      fail_reason_codes: ["003", "004", "005"]
+      fail_reason_descs: ["證券不存在", "系統錯誤", "其他原因"]
+      counterparty_codes: ["5555", "6666", "7777", "8888"]
+      accounts: ["S000000001", "S000000002", "S000000003"]
+      processing_statuses: ["0", "1", "2"]
+
+# 模擬資料範本
+mock_data:
+  stocks:
+    - code: "2330"
+      name: "台積電"
+    - code: "2317"
+      name: "鴻海"
+    - code: "2454"
+      name: "聯發科"
+    - code: "2882"
+      name: "國泰金"
+    - code: "6505"
+      name: "台塑化"
+    - code: "2891"
+      name: "中信金"
+    - code: "2002"
+      name: "中鋼"
+    - code: "1301"
+      name: "台塑"
+    - code: "2412"
+      name: "中華電"
+    - code: "2308"
+      name: "台達電"
+      
+  transfer_types:
+    "0": "全部"
+    "1": "款項"
+    "2": "證券"
+    
+  fail_reasons:
+    "001": "餘額不足"
+    "002": "帳戶凍結"
+    "003": "證券不存在"
+    "004": "系統錯誤"
+    "005": "其他原因"

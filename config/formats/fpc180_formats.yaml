@@ -1,5 +1,6 @@
-# FPC_180 證券轉撥收檔格式定義
-# 依據：集保資訊自動化收檔媒體格式說明書 (2023-08-28)
+# FPC_180 集中市場/櫃檯市場交易明細收檔格式定義
+# 依據：集保資訊自動化收檔媒體格式說明書 - FPC_180_收檔媒體格式說明書.pdf
+# 記錄長度：92字元 (所有Option1皆使用相同格式)
 
 fpc180:
   transaction_code: "180"
@@ -79,67 +80,68 @@ fpc180:
         - name: "stock_code"
           type: "X"
           length: 6
-          source: "detail"
+          source: "mock"
           description: "證券代號"
         - name: "broker_code"
           type: "X"
           length: 4
-          source: "detail"
+          source: "request"
           description: "證商代號"
         - name: "account_seq"
           type: "9"
           length: 7
-          source: "detail"
+          source: "mock"
           description: "帳號流水號"
         - name: "order_no"
           type: "X"
           length: 6
-          source: "detail"
+          source: "mock"
           description: "委託書編號"
         - name: "trade_side"
           type: "X"
           length: 1
-          source: "detail"
+          source: "mock"
           description: "買賣別(0=買,1=賣)"
         - name: "trade_date"
           type: "X"
           length: 8
-          source: "detail"
+          source: "mock"
+          format: "date_yyyymmdd"
           description: "成交日期(西元年)"
         - name: "trade_quantity"
           type: "9"
           length: 13
-          source: "detail"
+          source: "mock"
           description: "成交股數"
         - name: "trade_amount"
           type: "9"
           length: 15
-          source: "detail"
+          source: "mock"
           description: "成交金額(含二位小數)"
         - name: "order_type"
           type: "X"
           length: 1
-          source: "detail"
+          source: "mock"
           description: "委託類別"
         - name: "agent_finance_code"
           type: "X"
           length: 4
-          source: "detail"
+          value: "0000"
           description: "代理之證金代號"
         - name: "accrued_interest"
           type: "9"
           length: 13
-          source: "detail"
+          value: "0000000000000"
           description: "應計利息"
         - name: "interest_tax"
           type: "9"
           length: 13
-          source: "detail"
+          value: "0000000000000"
           description: "利息累計稅款"
         - name: "error_code"
           type: "X"
           length: 1
-          source: "detail"
+          value: " "
           description: "錯誤代號"
     
     trailer:
@@ -150,6 +152,16 @@ fpc180:
           value: "9"
           repeat: true
           description: "檔案結束記錄"
+          
+    mock_data_config:
+      detail_count_range: [3, 15]
+      stocks: ["2330", "2317", "2454", "2882", "6505", "2891", "2002", "1301", "2412", "2308"]
+      account_seq_range: [1000000, 9999999]
+      order_numbers: ["A12345", "B67890", "C11111", "D22222", "E33333"]
+      trade_sides: ["0", "1"]  # 0=買, 1=賣
+      order_types: ["1", "2", "3", "4"]
+      trade_quantity_range: [1000, 100000]
+      trade_amount_range: [10000, 10000000]
 
   # Option1=1: 櫃檯市場
   otc:
@@ -225,67 +237,68 @@ fpc180:
         - name: "stock_code"
           type: "X"
           length: 6
-          source: "detail"
+          source: "mock"
           description: "證券代號"
         - name: "broker_code"
           type: "X"
           length: 4
-          source: "detail"
+          source: "request"
           description: "證商代號"
         - name: "account_seq"
           type: "9"
           length: 7
-          source: "detail"
+          source: "mock"
           description: "帳號流水號"
         - name: "order_no"
           type: "X"
           length: 6
-          source: "detail"
+          source: "mock"
           description: "委託書編號"
         - name: "trade_side"
           type: "X"
           length: 1
-          source: "detail"
+          source: "mock"
           description: "買賣別(0=買,1=賣)"
         - name: "trade_date"
           type: "X"
           length: 8
-          source: "detail"
+          source: "mock"
+          format: "date_yyyymmdd"
           description: "成交日期(西元年)"
         - name: "trade_quantity"
           type: "9"
           length: 13
-          source: "detail"
+          source: "mock"
           description: "成交股數"
         - name: "trade_amount"
           type: "9"
           length: 15
-          source: "detail"
+          source: "mock"
           description: "成交金額(含二位小數)"
         - name: "order_type"
           type: "X"
           length: 1
-          source: "detail"
+          source: "mock"
           description: "委託類別"
         - name: "agent_finance_code"
           type: "X"
           length: 4
-          source: "detail"
+          value: "0000"
           description: "代理之證金代號"
         - name: "accrued_interest"
           type: "9"
           length: 13
-          source: "detail"
+          value: "0000000000000"
           description: "應計利息"
         - name: "interest_tax"
           type: "9"
           length: 13
-          source: "detail"
+          value: "0000000000000"
           description: "利息累計稅款"
         - name: "error_code"
           type: "X"
           length: 1
-          source: "detail"
+          value: " "
           description: "錯誤代號"
     
     trailer:
@@ -296,6 +309,16 @@ fpc180:
           value: "9"
           repeat: true
           description: "檔案結束記錄"
+          
+    mock_data_config:
+      detail_count_range: [3, 15]
+      stocks: ["2330", "2317", "2454", "2882", "6505", "2891", "2002", "1301", "2412", "2308"]
+      account_seq_range: [1000000, 9999999]
+      order_numbers: ["A12345", "B67890", "C11111", "D22222", "E33333"]
+      trade_sides: ["0", "1"]  # 0=買, 1=賣
+      order_types: ["1", "2", "3", "4"]
+      trade_quantity_range: [1000, 100000]
+      trade_amount_range: [10000, 10000000]
 
 # 模擬資料範本
 mock_data:
@@ -306,10 +329,21 @@ mock_data:
       name: "鴻海"
     - code: "2454"
       name: "聯發科"
-  orders:
-    - order_no: "A12345"
-      order_type: "1"
-    - order_no: "B67890"
-      order_type: "2"
-    - order_no: "C11111"
-      order_type: "3"
+    - code: "2882"
+      name: "國泰金"
+    - code: "6505"
+      name: "台塑化"
+    - code: "2891"
+      name: "中信金"
+    - code: "2002"
+      name: "中鋼"
+    - code: "1301"
+      name: "台塑"
+    - code: "2412"
+      name: "中華電"
+    - code: "2308"
+      name: "台達電"
+      
+  market_types:
+    "0": "集中市場"
+    "1": "櫃檯市場"
