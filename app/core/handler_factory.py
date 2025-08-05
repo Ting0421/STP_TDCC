@@ -2,6 +2,8 @@ from typing import Dict, Type
 from app.handlers.base_handler import BaseHandler
 from app.handlers.fpc162_handler import FPC162Handler
 from app.handlers.fpc165_handler import FPC165Handler
+from app.handlers.fpc167_handler import FPC167Handler
+from app.handlers.fpc180_handler import FPC180Handler
 from loguru import logger
 
 
@@ -9,6 +11,8 @@ class HandlerFactory:
     _handlers: Dict[str, Type[BaseHandler]] = {
         "162F_FTP": FPC162Handler,
         "165F_FTP": FPC165Handler,
+        "167F_FTP": FPC167Handler,
+        "180F_FTP": FPC180Handler,
     }
     
     @classmethod

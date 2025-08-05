@@ -119,7 +119,9 @@ async def get_supported_functions():
         "supported_functions": HandlerFactory.get_supported_functions(),
         "descriptions": {
             "162F_FTP": "劃撥轉帳存券不足資料查詢",
-            "165F_FTP": "存券交易日結資料收檔"
+            "165F_FTP": "存券交易日結資料收檔",
+            "167F_FTP": "匯撥轉帳交易明細收檔",
+            "180F_FTP": "證券轉撥收檔"
         }
     }
 

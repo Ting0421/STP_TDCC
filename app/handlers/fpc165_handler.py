@@ -4,10 +4,16 @@ from app.handlers.base_handler import BaseHandler
 from app.models.xml_models import APIResponse, FPC165Request
 from app.utils.timezone import get_current_time, format_display_datetime, get_date_string
 from app.utils.tdcc_naming import TDCCNamingUtils
+from app.formats.config_driven_formatter import ConfigDrivenFormatter
 from loguru import logger
 
 
 class FPC165Handler(BaseHandler):
+    def __init__(self):
+        super().__init__()
+        config_path = "./config/formats/fpc165_formats.yaml"
+        self.formatter = ConfigDrivenFormatter(config_path)
+    
     def process_request(self, request_data: Dict[str, Any]) -> APIResponse:
         try:
             # 解析FPC165請求
@@ -16,9 +22,13 @@ class FPC165Handler(BaseHandler):
             # 模擬生成存券交易日結資料
             response_file = self.generate_response_file(request_data)
             
+            # 根據Option1決定訊息
+            option1 = fpc165_request.option1
+            report_type = "存券交易日結單" if option1 == "1" else "存券交易異動單"
+            
             return APIResponse(
                 success=True,
-                message="FPC165存券交易日結資料收檔處理完成",
+                message=f"FPC165{report_type}收檔處理完成",
                 data={
                     "tx_cod": fpc165_request.tx_cod,
                     "brk_cod": fpc165_request.brk_cod,
@@ -26,6 +36,7 @@ class FPC165Handler(BaseHandler):
                     "stock_no": fpc165_request.stock_no,
                     "option1": fpc165_request.option1,
                     "option2": fpc165_request.option2,
+                    "report_type": report_type,
                     "processed_time": get_current_time().isoformat()
                 },
                 file_path=response_file
@@ -59,8 +70,8 @@ class FPC165Handler(BaseHandler):
             )
             txt_file_path = os.path.join(output_dir, txt_filename)
             
-            # 生成模擬資料內容
-            content = self._generate_mock_data(request_data)
+            # 生成TDCC格式內容
+            content = self._generate_tdcc_format(request_data)
             
             with open(txt_file_path, 'w', encoding='utf-8') as f:
                 f.write(content)
@@ -85,36 +96,21 @@ class FPC165Handler(BaseHandler):
             # 生成錯誤XML檔案
             return self._generate_error_file(request_data, str(e))
     
-    def _generate_mock_data(self, request_data: Dict[str, Any]) -> str:
-        """生成模擬的存券交易日結資料"""
-        timestamp = format_display_datetime()
-        broker_no = request_data.get('broker_no', '0000')
-        stock_no = request_data.get('stock_no', '999999')
-        option1 = request_data.get('option1', '0')
-        option2 = request_data.get('option2', '0')
+    def _generate_tdcc_format(self, request_data: Dict[str, Any]) -> str:
+        """使用配置驅動格式化器生成檔案內容"""
         
-        stock_display = "全部證券" if stock_no == "999999" else f"證券代號: {stock_no}"
+        # 根據Option1決定格式
+        option1 = request_data.get('option1', '1')
+        format_name = 'daily_settlement' if option1 == '1' else 'transaction_details'
         
-        return f"""存券交易日結資料
-====================================
-產生時間: {timestamp}
-證券商代號: {broker_no}
-{stock_display}
-查詢類別: {option1}
-證券類型: {option2}
-
-交易明細:
-股票代號    股票名稱      成交數量    成交金額      手續費
-2330       台積電        10000       5850000      2925
-2317       鴻海          5000        650000       325
-2454       聯發科        3000        2400000      1200
-1301       台塑          2000        1800000      900
-
-總成交筆數: 4
-總成交金額: 10,700,000
-總手續費: 5,350
-====================================
-本報表由TDCC系統自動產生"""
+        # 準備首筆記錄資料
+        header_data = {}
+        
+        # 生成模擬明細資料
+        detail_records = self.formatter.get_mock_data(format_name, request_data)
+        
+        # 生成完整檔案內容
+        return self.formatter.generate_file_content(format_name, header_data, detail_records, request_data)
     
     def _generate_error_file(self, request_data: Dict[str, Any], error_message: str) -> Optional[str]:
         """生成錯誤XML檔案"""

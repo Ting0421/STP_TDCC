@@ -1,0 +1,203 @@
+# TDCC XML 通用欄位定義
+# 定義所有可能的XML欄位及其解析規則
+# 版本: 1.0
+
+# 通用XML結構定義
+xml_structure:
+  # Root級別的BlueStar標籤屬性 (所有功能代碼共用)
+  bluestar_attributes:
+    msg_name: "Auto_FTP"
+    xmlns: "http://www.cedar.com.tw/bluestar/"
+    rq_uid: ""  # 通用唯一識別碼，由請求端提供
+    app: "XML"
+
+# 所有可能的欄位定義
+field_definitions:
+  # 通用欄位 (在BlueStar標籤內，使用PDF標準欄位名稱)
+  common:
+    version:
+      tag_variants: ["version", "VERSION", "Version"]
+      type: "string"
+      description: "版本號"
+      default: "1.0"
+      
+    autoftpfun:
+      tag_variants: ["autoftpfun", "AUTOFTPFUN", "AutoFtpFun"]
+      type: "string"
+      description: "業務訊息代碼"
+      required: true
+      validation_pattern: "^[0-9]{3}F_FTP$"
+      
+    TxCod:
+      tag_variants: ["TxCod", "TX_COD", "tx_cod"]
+      type: "string"
+      description: "交易代號"
+      required: true
+      validation_pattern: "^[0-9]{3}$"
+      
+    BrkCod:
+      tag_variants: ["BrkCod", "BRK_COD", "brk_cod"]
+      type: "string"
+      description: "參加人代號"
+      required: true
+      validation_pattern: "^[0-9]{4}$"
+      
+    BrokerNoLen:
+      tag_variants: ["BrokerNoLen", "BROKER_NO_LEN", "broker_no_len"]
+      type: "string"
+      description: "證商代號長度(16進制)"
+      default: "04"
+      
+    BrokerNo:
+      tag_variants: ["BrokerNo", "BROKER_NO", "broker_no"]
+      type: "string"
+      description: "證商代號"
+      default: "0001"
+      
+    StockNoLen:
+      tag_variants: ["StockNoLen", "STOCK_NO_LEN", "stock_no_len"]
+      type: "string"
+      description: "證券代號長度(16進制)"
+      default: "06"
+      
+    StockNo:
+      tag_variants: ["StockNo", "STOCK_NO", "stock_no"]
+      type: "string"
+      description: "證券代號, 999999表全部"
+      default: "999999"
+      validation_pattern: "^[0-9]{6}$"
+      
+    Option1Len:
+      tag_variants: ["Option1Len", "OPTION1_LEN", "option1_len"]
+      type: "string"
+      description: "選項1長度(16進制)"
+      default: "01"
+      
+    Option1:
+      tag_variants: ["Option1", "OPTION1", "option1"]
+      type: "string"
+      description: "選項1"
+      default: "0"
+      validation_pattern: "^[0-9]$"
+      
+    Option2Len:
+      tag_variants: ["Option2Len", "OPTION2_LEN", "option2_len"]
+      type: "string"
+      description: "選項2長度(16進制)"
+      default: "01"
+      
+    Option2:
+      tag_variants: ["Option2", "OPTION2", "option2"]
+      type: "string"
+      description: "選項2"
+      default: "0"
+      validation_pattern: "^[0-9]$"
+      
+    FileNo:
+      tag_variants: ["FileNo", "FILE_NO", "file_no"]
+      type: "string"
+      description: "檔案序號"
+      default: "000000"
+      validation_pattern: "^[0-9]{6}$"
+      
+    StockNoStartLen:
+      tag_variants: ["StockNoStartLen", "STOCK_NO_START_LEN", "stock_no_start_len"]
+      type: "string"
+      description: "起始證券代號長度(16進制)"
+      default: "06"
+      
+    StockNoStart:
+      tag_variants: ["StockNoStart", "STOCK_NO_START", "stock_no_start"]
+      type: "string"
+      description: "起始證券代號"
+      default: "000000"
+      validation_pattern: "^[0-9]{6}$"
+      
+    StockNoEndLen:
+      tag_variants: ["StockNoEndLen", "STOCK_NO_END_LEN", "stock_no_end_len"]
+      type: "string"
+      description: "結束證券代號長度(16進制)"
+      default: "06"
+      
+    StockNoEnd:
+      tag_variants: ["StockNoEnd", "STOCK_NO_END", "stock_no_end"]
+      type: "string"
+      description: "結束證券代號"
+      default: "999999"
+      validation_pattern: "^[0-9]{6}$"
+      
+    InqTxnIdLen:
+      tag_variants: ["InqTxnIdLen", "INQ_TXN_ID_LEN", "inq_txn_id_len"]
+      type: "string"
+      description: "查詢交易序號長度(16進制)"
+      default: "04"
+      
+    InqTxnId:
+      tag_variants: ["InqTxnId", "INQ_TXN_ID", "inq_txn_id"]
+      type: "string"
+      description: "查詢交易序號"
+      default: "0000"
+      validation_pattern: "^[0-9]{4}$"
+      
+    InqDateLen:
+      tag_variants: ["InqDateLen", "INQ_DATE_LEN", "inq_date_len"]
+      type: "string"
+      description: "查詢日期長度(16進制)"
+      default: "08"
+      
+    InqDate:
+      tag_variants: ["InqDate", "INQ_DATE", "inq_date"]
+      type: "string"
+      description: "查詢日期(YYYYMMDD)"
+      default: "00000000"
+      validation_pattern: "^[0-9]{8}$"
+      
+    StockKindLen:
+      tag_variants: ["StockKindLen", "STOCK_KIND_LEN", "stock_kind_len"]
+      type: "string"
+      description: "證券類別長度(16進制)"
+      default: "01"
+      
+    StockKind:
+      tag_variants: ["StockKind", "STOCK_KIND", "stock_kind"]
+      type: "string"
+      description: "證券類別"
+      default: "0"
+      validation_pattern: "^[0-9]$"
+
+# XML解析的通用規則
+parsing_rules:
+  # 搜尋路徑優先順序
+  search_paths:
+    header_fields:
+      - ".//Header/{field_name}"
+      - ".//{field_name}"
+      - "./{field_name}"
+    body_fields:
+      - ".//Body/{field_name}"
+      - ".//{field_name}"
+      - "./{field_name}"
+  
+  # 編碼設定
+  encoding: "utf-8"
+  
+  # 命名空間設定
+  namespaces:
+    bluestar: "http://www.cedar.com.tw/bluestar/"
+    
+# 檔案命名通用規則
+file_naming:
+  # 基礎格式模板
+  base_format: "{participant_code}_{transaction_code}_{date}_{options}_{sequence}"
+  
+  # 日期格式
+  date_format: "YYYYMMDD"
+  
+  # 檔案擴展名
+  extensions:
+    success: ".ZIP"
+    failure: ".XML"
+    temp: ".TXT"
+    
+  # 序號格式
+  sequence_format: "000000"  # 6位數字，左邊補0

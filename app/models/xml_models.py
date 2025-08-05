@@ -1,5 +1,7 @@
+from typing import Any, Dict, Optional
+
 from pydantic import BaseModel, Field
-from typing import Optional, Dict, Any
+
 from app.utils.timezone import get_current_time
 
 
@@ -23,7 +25,7 @@ class BaseFPCRequest(BaseModel):
 class FPC162Request(BaseFPCRequest):
     market_type_len: str = Field(default="01", description="市場別長度")
     market_type: str = Field(description="市場別: 0-集中市場, 1-櫃檯市場")
-    
+
 
 class FPC165Request(BaseFPCRequest):
     stock_no_len: str = Field(default="06", description="證券代號長度(16進制)")
@@ -32,6 +34,31 @@ class FPC165Request(BaseFPCRequest):
     option1: str = Field(default="1", description="查詢類別")
     option2_len: str = Field(default="01", description="證券類型長度(16進制)")
     option2: str = Field(default="1", description="證券類型")
+
+
+class FPC167Request(BaseFPCRequest):
+    stock_no_start_len: str = Field(default="06", description="起始證券代號長度(16進制)")
+    stock_no_start: str = Field(default="000000", description="起始證券代號")
+    stock_no_end_len: str = Field(default="06", description="結束證券代號長度(16進制)")
+    stock_no_end: str = Field(default="999999", description="結束證券代號")
+    inq_txn_id_len: str = Field(default="04", description="查詢交易序號長度(16進制)")
+    inq_txn_id: str = Field(default="0000", description="查詢交易序號")
+    inq_date_len: str = Field(default="08", description="查詢日期長度(16進制)")
+    inq_date: str = Field(default="00000000", description="查詢日期(YYYYMMDD)")
+    option1_len: str = Field(default="01", description="查詢類別長度(16進制)")
+    option1: str = Field(
+        default="0",
+        description="查詢類別: 0=證商撥轉,1=集保轉帳,2=證券轉出,3=收購轉帳,7=限制轉讓證券解除限制明細",
+    )
+    stock_kind_len: str = Field(default="01", description="證券類別長度(16進制)")
+    stock_kind: str = Field(default="0", description="證券類別")
+
+
+class FPC180Request(BaseFPCRequest):
+    stock_no_len: str = Field(default="06", description="證券代號長度(16進制)")
+    stock_no: str = Field(default="999999", description="證券代號, 999999表全部")
+    option1_len: str = Field(default="01", description="市場別長度(16進制)")
+    option1: str = Field(default="0", description="市場別: 0=上市,1=上櫃")
 
 
 class APIResponse(BaseModel):

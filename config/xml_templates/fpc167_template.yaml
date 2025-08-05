@@ -1,0 +1,174 @@
+# FPC167 匯撥轉帳交易明細收檔 XML模板配置
+# 版本: 1.0
+# 描述: 定義FPC167的XML結構解析規則和模板
+
+# 繼承通用欄位定義
+extends: "./common_fields.yaml"
+
+metadata:
+  transaction_code: "167"
+  function_code: "167F_FTP"
+  description: "匯撥轉帳交易明細收檔"
+  version: "1.0"
+  supported_options:
+    option1: ["0", "1", "2", "3", "7"]  # 0=證商撥轉, 1=集保轉帳, 2=證券轉出(非本單位申請), 3=收購轉帳, 7=限制轉讓證券解除限制明細
+
+# FPC167專用欄位配置
+fields_config:
+  # 使用的欄位列表 (引用common_fields.yaml中定義的欄位)
+  required_fields:
+    - "autoftpfun"    
+    - "TxCod"         # 交易代號 (167)
+    - "BrkCod"        # 參加人代號
+    - "BrokerNoLen"   
+    - "BrokerNo"      
+    - "StockNoStartLen"
+    - "StockNoStart"   
+    - "StockNoEndLen"  
+    - "StockNoEnd"     
+    - "InqTxnIdLen"    
+    - "InqTxnId"       
+    - "InqDateLen"     
+    - "InqDate"
+    - "Option1Len"
+    - "Option1"
+    - "StockKindLen"
+    - "StockKind"
+    - "FileNo"
+
+
+  # FPC167特定的預設值覆蓋
+  default_overrides:
+    TxCod: "167"
+    autoftpfun: "167F_FTP"
+    BrokerNoLen: "04"    # 預設4位
+    BrokerNo: "0001"
+    StockNoStartLen: "06"
+    StockNoStart: "000000"   # 預設起始證券代號
+    StockNoEndLen: "06"
+    StockNoEnd: "999999"     # 預設結束證券代號
+    InqTxnIdLen: "04"
+    InqTxnId: "0000"        # 預設查詢交易序號
+    InqDateLen: "08"
+    InqDate: "00000000"     # 預設查詢日期
+    Option1Len: "01"
+    Option1: "0"            # 預設查詢類別
+    StockKindLen: "01"
+    StockKind: "0"          # 預設證券類別
+
+  # FPC167特定的驗證規則
+  validation_overrides:
+    required_fields: ["autoftpfun", "TxCod", "BrkCod"]
+
+# 回應文件生成設定
+response_generation:
+  # 檔案命名規則 (FPC167有option1)
+  file_naming:
+    options_included: ["stock_no_start", "stock_no_end", "option1"]  # 檔名包含的選項
+    options_when_all_stocks: ["option1"]                           # 當查詢全部時包含的選項
+    
+  # 訊息模板
+  messages:
+    success:
+      "0": "FPC167證商撥轉匯撥轉帳交易明細收檔處理完成"
+      "1": "FPC167集保轉帳匯撥轉帳交易明細收檔處理完成"
+      "2": "FPC167證券轉出(非本單位申請)匯撥轉帳交易明細收檔處理完成"
+      "3": "FPC167收購轉帳匯撥轉帳交易明細收檔處理完成"
+      "7": "FPC167限制轉讓證券解除限制明細收檔處理完成"
+    error: "FPC167匯撥轉帳交易明細收檔處理失敗: {error_message}"
+
+# 資料格式配置參考
+format_config_reference:
+  path: "./config/formats/fpc167_formats.yaml"
+  format_mapping:
+    "0": "broker_relay"
+    "1": "tdcc_transfer"
+    "2": "securities_transfer_out"
+    "3": "acquisition_transfer"
+    "7": "loan_restriction_release"
+
+# 測試資料模板
+test_templates:
+  option1_0:  # 證商撥轉
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-167-0" App="XML">
+          <version>1.0</version>
+          <autoftpfun>167F_FTP</autoftpfun>
+          <TxCod>167</TxCod>
+          <BrkCod>1480</BrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>0001</BrokerNo>
+          <StockNoStartLen>06</StockNoStartLen>
+          <StockNoStart>000000</StockNoStart>
+          <StockNoEndLen>06</StockNoEndLen>
+          <StockNoEnd>999999</StockNoEnd>
+          <InqTxnIdLen>04</InqTxnIdLen>
+          <InqTxnId>0000</InqTxnId>
+          <InqDateLen>08</InqDateLen>
+          <InqDate>00000000</InqDate>
+          <Option1Len>01</Option1Len>
+          <Option1>0</Option1>
+          <StockKindLen>01</StockKindLen>
+          <StockKind>0</StockKind>
+          <FileNo>000000001</FileNo>
+      </BlueStar>
+    expected_result:
+      option1: "0"
+      format_name: "broker_relay"
+      
+  option1_1:  # 集保轉帳
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-167-1" App="XML">
+          <version>1.0</version>
+          <autoftpfun>167F_FTP</autoftpfun>
+          <TxCod>167</TxCod>
+          <BrkCod>1480</BrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>0001</BrokerNo>
+          <StockNoStartLen>06</StockNoStartLen>
+          <StockNoStart>000000</StockNoStart>
+          <StockNoEndLen>06</StockNoEndLen>
+          <StockNoEnd>999999</StockNoEnd>
+          <InqTxnIdLen>04</InqTxnIdLen>
+          <InqTxnId>0000</InqTxnId>
+          <InqDateLen>08</InqDateLen>
+          <InqDate>00000000</InqDate>
+          <Option1Len>01</Option1Len>
+          <Option1>1</Option1>
+          <StockKindLen>01</StockKindLen>
+          <StockKind>0</StockKind>
+          <FileNo>000000001</FileNo>
+      </BlueStar>
+    expected_result:
+      option1: "1"
+      format_name: "tdcc_transfer"
+      
+  option1_7:  # 限制轉讓證券解除限制明細
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-167-7" App="XML">
+          <version>1.0</version>
+          <autoftpfun>167F_FTP</autoftpfun>
+          <TxCod>167</TxCod>
+          <BrkCod>1480</BrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>0001</BrokerNo>
+          <StockNoStartLen>06</StockNoStartLen>
+          <StockNoStart>000000</StockNoStart>
+          <StockNoEndLen>06</StockNoEndLen>
+          <StockNoEnd>999999</StockNoEnd>
+          <InqTxnIdLen>04</InqTxnIdLen>
+          <InqTxnId>0000</InqTxnId>
+          <InqDateLen>08</InqDateLen>
+          <InqDate>00000000</InqDate>
+          <Option1Len>01</Option1Len>
+          <Option1>7</Option1>
+          <StockKindLen>01</StockKindLen>
+          <StockKind>0</StockKind>
+          <FileNo>000000001</FileNo>
+      </BlueStar>
+    expected_result:
+      option1: "7"
+      format_name: "loan_restriction_release"
