@@ -25,6 +25,7 @@ services:
     command: tdcc:tdcc123:1001:1001:files
     environment:
       - SFTP_USERS=tdcc:tdcc123:1001:1001:files
+    user: "0:0" # 以 root 啟動，讓容器能修正權限
     networks:
       - tdcc-network
 

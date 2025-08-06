@@ -208,3 +208,6 @@ __marimo__/
 
 # Env
 .conda/
+
+# API / SFTP Data
+data/
