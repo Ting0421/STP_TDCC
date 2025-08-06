@@ -1,4 +1,5 @@
 import base64
+import uuid
 from datetime import datetime
 from typing import Any, Dict, Optional
 from xml.etree import ElementTree as ET
@@ -89,8 +90,6 @@ class SOAPService:
 
         # 使用原始請求的UUID或生成新的
         if not rq_uid:
-            import uuid
-
             rq_uid = str(uuid.uuid4())
 
         soap_response = f"""<?xml version="1.0" ?>
@@ -138,8 +137,6 @@ class SOAPService:
         """將簡單標籤格式轉換為BlueStar格式"""
         try:
             # 解析原始XML
-            import uuid
-            from xml.etree import ElementTree as ET
 
             # 包裝為根元素以確保有效的XML
             wrapped_xml = f"<root>{raw_xml}</root>"
@@ -148,21 +145,31 @@ class SOAPService:
             # 提取基本資訊
             tx_cod = self._get_simple_tag_text(root, "TX_COD") or "165"
             brk_cod = self._get_simple_tag_text(root, "BRK_COD") or "1480"
-            broker_no = self._get_simple_tag_text(root, "BROKER_NO") or "123456"
+            broker_no = self._get_simple_tag_text(root, "BROKER_NO") or "0001"
             stock_no = self._get_simple_tag_text(root, "STOCK_NO") or "999999"
             option1 = self._get_simple_tag_text(root, "OPTION1") or "1"
             option2 = self._get_simple_tag_text(root, "OPTION2") or "1"
-            file_no = self._get_simple_tag_text(root, "FILE_NO") or "000000001"
+            file_no = self._get_simple_tag_text(root, "FILE_NO") or "000000"
+            
+            # 提取新FPC功能的專用欄位
+            take_borrow_date = self._get_simple_tag_text(root, "TAKE_BORROW_DATE") or "00000000"
+            stock_no_start = self._get_simple_tag_text(root, "STOCK_NO_START") or "000000"
+            stock_no_end = self._get_simple_tag_text(root, "STOCK_NO_END") or "999999"
+            inq_txn_id = self._get_simple_tag_text(root, "INQ_TXN_ID") or "0000"
+            inq_date = self._get_simple_tag_text(root, "INQ_DATE") or "00000000"
+            stock_kind = self._get_simple_tag_text(root, "STOCK_KIND") or "0"
 
             # 根據TX_COD決定業務類型
-            if tx_cod == "165":
-                autoftpfun = "165F_FTP"
-            elif tx_cod == "167":
-                autoftpfun = "167F_FTP"
-            elif tx_cod == "180":
-                autoftpfun = "180F_FTP"
-            else:
-                autoftpfun = "162F_FTP"
+            tx_cod_mapping = {
+                "165": "165F_FTP",
+                "167": "167F_FTP", 
+                "180": "180F_FTP",
+                "182": "182F_FTP",
+                "185": "185F_FTP",
+                "374": "374F_FTP",
+                "781": "781F_FTP"
+            }
+            autoftpfun = tx_cod_mapping.get(tx_cod, "165F_FTP")
 
             # 生成BlueStar格式XML
             rq_uid = str(uuid.uuid4())
@@ -170,10 +177,38 @@ class SOAPService:
                 <autoftpfun>{autoftpfun}</autoftpfun>
                 <TxCod>{tx_cod}</TxCod>
                 <BrkCod>{brk_cod}</BrkCod>
-                <BrokerNoLen>06</BrokerNoLen>
+                <BrokerNoLen>04</BrokerNoLen>
                 <BrokerNo>{broker_no}</BrokerNo>"""
 
-            if tx_cod in ["165", "167", "180"]:
+            # 根據不同FPC功能添加對應欄位
+            if tx_cod in ["165", "180", "182"]:
+                bluestar_xml += f"""
+                <StockNoLen>06</StockNoLen>
+                <StockNo>{stock_no}</StockNo>
+                <Option1Len>01</Option1Len>
+                <Option1>{option1}</Option1>"""
+                
+                if tx_cod in ["165", "180"]:  # 165和180有Option2
+                    bluestar_xml += f"""
+                <Option2Len>01</Option2Len>
+                <Option2>{option2}</Option2>"""
+                    
+            elif tx_cod == "167":
+                bluestar_xml += f"""
+                <StockNoStartLen>06</StockNoStartLen>
+                <StockNoStart>{stock_no_start}</StockNoStart>
+                <StockNoEndLen>06</StockNoEndLen>
+                <StockNoEnd>{stock_no_end}</StockNoEnd>
+                <InqTxnIdLen>04</InqTxnIdLen>
+                <InqTxnId>{inq_txn_id}</InqTxnId>
+                <InqDateLen>08</InqDateLen>
+                <InqDate>{inq_date}</InqDate>
+                <Option1Len>01</Option1Len>
+                <Option1>{option1}</Option1>
+                <StockKindLen>01</StockKindLen>
+                <StockKind>{stock_kind}</StockKind>"""
+                
+            elif tx_cod == "185":
                 bluestar_xml += f"""
                 <StockNoLen>06</StockNoLen>
                 <StockNo>{stock_no}</StockNo>
@@ -181,6 +216,22 @@ class SOAPService:
                 <Option1>{option1}</Option1>
                 <Option2Len>01</Option2Len>
                 <Option2>{option2}</Option2>"""
+                
+            elif tx_cod == "374":
+                bluestar_xml += f"""
+                <StockNoLen>06</StockNoLen>
+                <StockNo>{stock_no}</StockNo>
+                <TakeBorrowDateLen>08</TakeBorrowDateLen>
+                <TakeBorrowDate>{take_borrow_date}</TakeBorrowDate>
+                <Option1Len>01</Option1Len>
+                <Option1>{option1}</Option1>"""
+                
+            elif tx_cod == "781":
+                bluestar_xml += f"""
+                <StockNoLen>06</StockNoLen>
+                <StockNo>{stock_no}</StockNo>
+                <Option1Len>01</Option1Len>
+                <Option1>{option1}</Option1>"""
 
             bluestar_xml += f"""
                 <FileNo>{file_no}</FileNo>

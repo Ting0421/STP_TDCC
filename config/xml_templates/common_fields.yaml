@@ -92,7 +92,46 @@ field_definitions:
       description: "選項2"
       default: "0"
       validation_pattern: "^[0-9]$"
+    
+    Option3Len:
+      tag_variants: ["Option3Len", "OPTION3_LEN", "option3_len"]
+      type: "string"
+      description: "選項3長度(16進制)"
+      default: "01"
       
+    Option3:
+      tag_variants: ["Option3", "OPTION3", "option3"]
+      type: "string"
+      description: "選項3"
+      default: "0"
+      validation_pattern: "^[0-9]$"
+
+    Option4Len:
+      tag_variants: ["Option4Len", "OPTION4_LEN", "option4_len"]
+      type: "string"
+      description: "選項4長度(16進制)"
+      default: "01"
+      
+    Option4:
+      tag_variants: ["Option4", "OPTION4", "option4"]
+      type: "string"
+      description: "選項4"
+      default: "0"
+      validation_pattern: "^[0-9]$"
+
+    Option5Len:
+      tag_variants: ["Option5Len", "OPTION5_LEN", "option5_len"]
+      type: "string"
+      description: "選項5長度(16進制)"
+      default: "01"
+      
+    Option5:
+      tag_variants: ["Option5", "OPTION5", "option5"]
+      type: "string"
+      description: "選項5"
+      default: "0"
+      validation_pattern: "^[0-9]$"
+
     FileNo:
       tag_variants: ["FileNo", "FILE_NO", "file_no"]
       type: "string"
@@ -161,9 +200,312 @@ field_definitions:
     StockKind:
       tag_variants: ["StockKind", "STOCK_KIND", "stock_kind"]
       type: "string"
-      description: "證券類別"
+      description: "證券類型"
       default: "0"
       validation_pattern: "^[0-9]$"
+      
+    # 新增欄位 - 根據xmldef.txt定義
+    ActSerNoLen:
+      tag_variants: ["ActSerNoLen", "ACT_SER_NO_LEN", "act_ser_no_len"]
+      type: "string"
+      description: "帳號流水號長度(16進制)"
+      default: "07"
+      
+    ActSerNo:
+      tag_variants: ["ActSerNo", "ACT_SER_NO", "act_ser_no"]
+      type: "string"
+      description: "帳號流水號"
+      default: "0000000"
+      validation_pattern: "^[0-9A-Za-z]{7}$"
+      
+    ActSerNoStart:
+      tag_variants: ["ActSerNoStart", "ACT_SER_NO_START", "act_ser_no_start"]
+      type: "string"
+      description: "帳號流水號(起)"
+      default: "0000000"
+      validation_pattern: "^[0-9A-Za-z]{7}$"
+      
+    ActSerNoEnd:
+      tag_variants: ["ActSerNoEnd", "ACT_SER_NO_END", "act_ser_no_end"]
+      type: "string"
+      description: "帳號流水號(迄)"
+      default: "9999999"
+      validation_pattern: "^[0-9A-Za-z]{7}$"
+      
+    BrokerNoStart:
+      tag_variants: ["BrokerNoStart", "BROKER_NO_START", "broker_no_start"]
+      type: "string"
+      description: "證商代號起號"
+      default: "0000"
+      validation_pattern: "^[0-9A-Za-z]{4}$"
+      
+    BrokerNoEnd:
+      tag_variants: ["BrokerNoEnd", "BROKER_NO_END", "broker_no_end"]
+      type: "string"
+      description: "證商代號迄號"
+      default: "9999"
+      validation_pattern: "^[0-9A-Za-z]{4}$"
+      
+    WarrantNo:
+      tag_variants: ["WarrantNo", "WARRANT_NO", "warrant_no"]
+      type: "string"
+      description: "權證代號"
+      default: "000000"
+      validation_pattern: "^[0-9]{6}$"
+      
+    InqDateStartLen:
+      tag_variants: ["InqDateStartLen", "INQ_DATE_START_LEN", "inq_date_start_len"]
+      type: "string"
+      description: "查詢日期起日長度(16進制)"
+      default: "08"
+      
+    InqDateStart:
+      tag_variants: ["InqDateStart", "INQ_DATE_START", "inq_date_start"]
+      type: "string"
+      description: "查詢日期起日(YYYYMMDD)"
+      default: "00000000"
+      validation_pattern: "^[0-9]{8}$"
+      
+    InqDateEndLen:
+      tag_variants: ["InqDateEndLen", "INQ_DATE_END_LEN", "inq_date_end_len"]
+      type: "string"
+      description: "查詢日期迄日長度(16進制)"
+      default: "08"
+      
+    InqDateEnd:
+      tag_variants: ["InqDateEnd", "INQ_DATE_END", "inq_date_end"]
+      type: "string"
+      description: "查詢日期迄日(YYYYMMDD)"
+      default: "99999999"
+      validation_pattern: "^[0-9]{8}$"
+      
+    ExpireDateLen:
+      tag_variants: ["ExpireDateLen", "EXPIRE_DATE_LEN", "expire_date_len"]
+      type: "string"
+      description: "屆期日長度(16進制)"
+      default: "08"
+      
+    ExpireDate:
+      tag_variants: ["ExpireDate", "EXPIRE_DATE", "expire_date"]
+      type: "string"
+      description: "屆期日(YYYYMMDD)"
+      default: "00000000"
+      validation_pattern: "^[0-9]{8}$"
+      
+    ExpireDateEndLen:
+      tag_variants: ["ExpireDateEndLen", "EXPIRE_DATE_END_LEN", "expire_date_end_len"]
+      type: "string"
+      description: "屆期迄日長度(16進制)"
+      default: "08"
+      
+    ExpireDateEnd:
+      tag_variants: ["ExpireDateEnd", "EXPIRE_DATE_END", "expire_date_end"]
+      type: "string"
+      description: "屆期迄日(YYYYMMDD)"
+      default: "99999999"
+      validation_pattern: "^[0-9]{8}$"
+      
+    MarketDateLen:
+      tag_variants: ["MarketDateLen", "MARKET_DATE_LEN", "market_date_len"]
+      type: "string"
+      description: "上市日長度(16進制)"
+      default: "08"
+      
+    MarketDate:
+      tag_variants: ["MarketDate", "MARKET_DATE", "market_date"]
+      type: "string"
+      description: "上市日(YYYYMMDD)"
+      default: "00000000"
+      validation_pattern: "^[0-9]{8}$"
+      
+    MarketDateEndLen:
+      tag_variants: ["MarketDateEndLen", "MARKET_DATE_END_LEN", "market_date_end_len"]
+      type: "string"
+      description: "上市迄日長度(16進制)"
+      default: "08"
+      
+    MarketDateEnd:
+      tag_variants: ["MarketDateEnd", "MARKET_DATE_END", "market_date_end"]
+      type: "string"
+      description: "上市迄日(YYYYMMDD)"
+      default: "99999999"
+      validation_pattern: "^[0-9]{8}$"
+      
+    MatchDateLen:
+      tag_variants: ["MatchDateLen", "MATCH_DATE_LEN", "match_date_len"]
+      type: "string"
+      description: "成交日期長度(16進制)"
+      default: "08"
+      
+    MatchDate:
+      tag_variants: ["MatchDate", "MATCH_DATE", "match_date"]
+      type: "string"
+      description: "成交日期(YYYYMMDD)"
+      default: "00000000"
+      validation_pattern: "^[0-9]{8}$"
+      
+    TakeBorrowDateLen:
+      tag_variants: ["TakeBorrowDateLen", "TAKE_BORROW_DATE_LEN", "take_borrow_date_len"]
+      type: "string"
+      description: "取借日期長度(16進制)"
+      default: "08"
+      
+    TakeBorrowDate:
+      tag_variants: ["TakeBorrowDate", "TAKE_BORROW_DATE", "take_borrow_date"]
+      type: "string"
+      description: "取借日期(YYYYMMDD)"
+      default: "00000000"
+      validation_pattern: "^[0-9]{8}$"
+      
+    RemittanceDateLen:
+      tag_variants: ["RemittanceDateLen", "REMITTANCE_DATE_LEN", "remittance_date_len"]
+      type: "string"
+      description: "匯撥日期長度(16進制)"
+      default: "08"
+      
+    RemittanceDate:
+      tag_variants: ["RemittanceDate", "REMITTANCE_DATE", "remittance_date"]
+      type: "string"
+      description: "匯撥日期(YYYYMMDD)"
+      default: "00000000"
+      validation_pattern: "^[0-9]{8}$"
+      
+    TypeLen:
+      tag_variants: ["TypeLen", "TYPE_LEN", "type_len"]
+      type: "string"
+      description: "類別長度(16進制)"
+      default: "01"
+      
+    Type:
+      tag_variants: ["Type", "TYPE", "type"]
+      type: "string"
+      description: "類別"
+      default: "0"
+      validation_pattern: "^[0-9]$"
+      
+    InqTypeLen:
+      tag_variants: ["InqTypeLen", "INQ_TYPE_LEN", "inq_type_len"]
+      type: "string"
+      description: "查詢類別長度(16進制)"
+      default: "01"
+      
+    InqType:
+      tag_variants: ["InqType", "INQ_TYPE", "inq_type"]
+      type: "string"
+      description: "查詢類別"
+      default: "0"
+      validation_pattern: "^[0-9]$"
+      
+    MarketTypeLen:
+      tag_variants: ["MarketTypeLen", "MARKET_TYPE_LEN", "market_type_len"]
+      type: "string"
+      description: "市場別長度(16進制)"
+      default: "01"
+      
+    MarketType:
+      tag_variants: ["MarketType", "MARKET_TYPE", "market_type"]
+      type: "string"
+      description: "市場別"
+      default: "0"
+      validation_pattern: "^[0-9]$"
+      
+    InAdvanceTypeLen:
+      tag_variants: ["InAdvanceTypeLen", "IN_ADVANCE_TYPE_LEN", "in_advance_type_len"]
+      type: "string"
+      description: "預收款券別長度(16進制)"
+      default: "01"
+      
+    InAdvanceType:
+      tag_variants: ["InAdvanceType", "IN_ADVANCE_TYPE", "in_advance_type"]
+      type: "string"
+      description: "預收款券別"
+      default: "0"
+      validation_pattern: "^[0-9]$"
+      
+    BankingNoLen:
+      tag_variants: ["BankingNoLen", "BANKING_NO_LEN", "banking_no_len"]
+      type: "string"
+      description: "授信機構別長度(16進制)"
+      default: "01"
+      
+    BankingNo:
+      tag_variants: ["BankingNo", "BANKING_NO", "banking_no"]
+      type: "string"
+      description: "授信機構別"
+      default: "0"
+      validation_pattern: "^[0-9]$"
+      
+    TransferCauseLen:
+      tag_variants: ["TransferCauseLen", "TRANSFER_CAUSE_LEN", "transfer_cause_len"]
+      type: "string"
+      description: "撥轉原因長度(16進制)"
+      default: "01"
+      
+    TransferCause:
+      tag_variants: ["TransferCause", "TRANSFER_CAUSE", "transfer_cause"]
+      type: "string"
+      description: "撥轉原因"
+      default: "0"
+      validation_pattern: "^[0-9]$"
+      
+    TransferTypeLen:
+      tag_variants: ["TransferTypeLen", "TRANSFER_TYPE_LEN", "transfer_type_len"]
+      type: "string"
+      description: "撥轉類別長度(16進制)"
+      default: "01"
+      
+    TransferType:
+      tag_variants: ["TransferType", "TRANSFER_TYPE", "transfer_type"]
+      type: "string"
+      description: "撥轉類別"
+      default: "0"
+      validation_pattern: "^[0-9]$"
+      
+    PayTypeLen:
+      tag_variants: ["PayTypeLen", "PAY_TYPE_LEN", "pay_type_len"]
+      type: "string"
+      description: "給付類別長度(16進制)"
+      default: "01"
+      
+    PayType:
+      tag_variants: ["PayType", "PAY_TYPE", "pay_type"]
+      type: "string"
+      description: "給付類別"
+      default: "0"
+      validation_pattern: "^[0-9]$"
+      
+    RemittanceTypeLen:
+      tag_variants: ["RemittanceTypeLen", "REMITTANCE_TYPE_LEN", "remittance_type_len"]
+      type: "string"
+      description: "匯撥類別長度(16進制)"
+      default: "01"
+      
+    RemittanceType:
+      tag_variants: ["RemittanceType", "REMITTANCE_TYPE", "remittance_type"]
+      type: "string"
+      description: "匯撥類別"
+      default: "0"
+      validation_pattern: "^[0-9]$"
+      
+    CustodianNoLen:
+      tag_variants: ["CustodianNoLen", "CUSTODIAN_NO_LEN", "custodian_no_len"]
+      type: "string"
+      description: "保管機構代號長度(16進制)"
+      default: "04"
+      
+    CustodianNo:
+      tag_variants: ["CustodianNo", "CUSTODIAN_NO", "custodian_no"]
+      type: "string"
+      description: "保管機構代號"
+      default: "0000"
+      validation_pattern: "^[0-9A-Za-z]+$"
+      
+    ManagerNo:
+      tag_variants: ["ManagerNo", "MANAGER_NO", "manager_no"]
+      type: "string"
+      description: "管理者編號"
+      default: "0000"
+      validation_pattern: "^[0-9A-Za-z]{4}$"
 
 # XML解析的通用規則
 parsing_rules:

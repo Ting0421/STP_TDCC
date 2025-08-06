@@ -107,6 +107,30 @@ class TDCCNamingUtils:
 </BlueStar>"""
 
     @staticmethod
+    def generate_base_filename(
+        participant_code: str,
+        transaction_code: str,
+        options: Optional[List[str]] = None,
+        sequence: str = "999999",
+        date_str: Optional[str] = None,
+    ) -> str:
+        """
+        生成基礎檔案名稱 (不包含副檔名)
+        格式: 參加人代號_交易代號_YYYYMMDD_[選項1_選項2...]_序號
+        """
+        if date_str is None:
+            date_str = get_date_string()
+
+        base_name = f"{participant_code}_{transaction_code}_{date_str}"
+
+        if options:
+            options_str = "_".join(options)
+            base_name += f"_{options_str}"
+
+        base_name += f"_{sequence}"
+        return base_name
+
+    @staticmethod
     def parse_sequence_number(request_data: dict) -> str:
         """
         解析序號，夜間靜態資料使用999999，日間動態資料使用6位數字
