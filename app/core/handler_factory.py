@@ -6,6 +6,10 @@ from app.handlers.base_handler import BaseHandler
 from app.handlers.fpc165_handler import FPC165Handler
 from app.handlers.fpc167_handler import FPC167Handler
 from app.handlers.fpc180_handler import FPC180Handler
+from app.handlers.fpc182_handler import FPC182Handler
+from app.handlers.fpc185_handler import FPC185Handler
+from app.handlers.fpc374_handler import FPC374Handler
+from app.handlers.fpc781_handler import FPC781Handler
 
 
 class HandlerFactory:
@@ -13,6 +17,10 @@ class HandlerFactory:
         "165F_FTP": FPC165Handler,
         "167F_FTP": FPC167Handler,
         "180F_FTP": FPC180Handler,
+        "182F_FTP": FPC182Handler,
+        "185F_FTP": FPC185Handler,
+        "374F_FTP": FPC374Handler,
+        "781F_FTP": FPC781Handler,
     }
 
     @classmethod

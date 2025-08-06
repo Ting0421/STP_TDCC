@@ -3,7 +3,16 @@ from typing import Any, Dict, Optional
 from loguru import logger
 from lxml import etree
 
-from app.models.xml_models import BlueStarHeader, FPC162Request, FPC165Request, FPC167Request, FPC180Request
+from app.models.xml_models import (
+    BlueStarHeader,
+    FPC165Request,
+    FPC167Request,
+    FPC180Request,
+    FPC182Request,
+    FPC185Request,
+    FPC374Request,
+    FPC781Request,
+)
 
 
 class XMLParserService:
@@ -56,6 +65,18 @@ class XMLParserService:
                 return result.__dict__
             if autoftpfun == "180F_FTP":
                 result = self._parse_fpc180(root, header)
+                return result.__dict__
+            if autoftpfun == "182F_FTP":
+                result = self._parse_fpc182(root, header)
+                return result.__dict__
+            if autoftpfun == "185F_FTP":
+                result = self._parse_fpc185(root, header)
+                return result.__dict__
+            if autoftpfun == "374F_FTP":
+                result = self._parse_fpc374(root, header)
+                return result.__dict__
+            if autoftpfun == "781F_FTP":
+                result = self._parse_fpc781(root, header)
                 return result.__dict__
 
             raise ValueError(f"不支援的業務訊息代碼: {autoftpfun}")
@@ -162,3 +183,67 @@ class XMLParserService:
 
         # logger.warning(f"未找到標籤: {tag_name}")
         return ""
+
+    def _parse_fpc182(self, root, header: BlueStarHeader) -> FPC182Request:
+        return FPC182Request(
+            header=header,
+            autoftpfun=self._get_text(root, "autoftpfun") or self._get_text(root, "AutoFtpFun") or "182F_FTP",
+            tx_cod=self._get_text(root, "TxCod") or "182",
+            brk_cod=self._get_text(root, "BrkCod") or "",
+            broker_no_len=self._get_text(root, "BrokerNoLen") or "04",
+            broker_no=self._get_text(root, "BrokerNo") or "0001",
+            stock_no_len=self._get_text(root, "StockNoLen") or "06",
+            stock_no=self._get_text(root, "StockNo") or "999999",
+            option1_len=self._get_text(root, "Option1Len") or "01",
+            option1=self._get_text(root, "Option1") or "0",
+            file_no=self._get_text(root, "FileNo") or "000000",
+        )
+
+    def _parse_fpc185(self, root, header: BlueStarHeader) -> FPC185Request:
+        return FPC185Request(
+            header=header,
+            autoftpfun=self._get_text(root, "autoftpfun") or self._get_text(root, "AutoFtpFun") or "185F_FTP",
+            tx_cod=self._get_text(root, "TxCod") or "185",
+            brk_cod=self._get_text(root, "BrkCod") or "",
+            broker_no_len=self._get_text(root, "BrokerNoLen") or "04",
+            broker_no=self._get_text(root, "BrokerNo") or "0001",
+            stock_no_len=self._get_text(root, "StockNoLen") or "06",
+            stock_no=self._get_text(root, "StockNo") or "999999",
+            option1_len=self._get_text(root, "Option1Len") or "01",
+            option1=self._get_text(root, "Option1") or "1",
+            option2_len=self._get_text(root, "Option2Len") or "01",
+            option2=self._get_text(root, "Option2") or "0",
+            file_no=self._get_text(root, "FileNo") or "000000",
+        )
+
+    def _parse_fpc374(self, root, header: BlueStarHeader) -> FPC374Request:
+        return FPC374Request(
+            header=header,
+            autoftpfun=self._get_text(root, "autoftpfun") or self._get_text(root, "AutoFtpFun") or "374F_FTP",
+            tx_cod=self._get_text(root, "TxCod") or "374",
+            brk_cod=self._get_text(root, "BrkCod") or "",
+            broker_no_len=self._get_text(root, "BrokerNoLen") or "04",
+            broker_no=self._get_text(root, "BrokerNo") or "0001",
+            stock_no_len=self._get_text(root, "StockNoLen") or "06",
+            stock_no=self._get_text(root, "StockNo") or "999999",
+            take_borrow_date_len=self._get_text(root, "TakeBorrowDateLen") or "08",
+            take_borrow_date=self._get_text(root, "TakeBorrowDate") or "00000000",
+            option1_len=self._get_text(root, "Option1Len") or "01",
+            option1=self._get_text(root, "Option1") or "1",
+            file_no=self._get_text(root, "FileNo") or "000000",
+        )
+
+    def _parse_fpc781(self, root, header: BlueStarHeader) -> FPC781Request:
+        return FPC781Request(
+            header=header,
+            autoftpfun=self._get_text(root, "autoftpfun") or self._get_text(root, "AutoFtpFun") or "781F_FTP",
+            tx_cod=self._get_text(root, "TxCod") or "781",
+            brk_cod=self._get_text(root, "BrkCod") or "",
+            broker_no_len=self._get_text(root, "BrokerNoLen") or "04",
+            broker_no=self._get_text(root, "BrokerNo") or "0001",
+            stock_no_len=self._get_text(root, "StockNoLen") or "06",
+            stock_no=self._get_text(root, "StockNo") or "999999",
+            option1_len=self._get_text(root, "Option1Len") or "01",
+            option1=self._get_text(root, "Option1") or "0",
+            file_no=self._get_text(root, "FileNo") or "000000",
+        )

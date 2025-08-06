@@ -76,6 +76,29 @@ class SFTPService:
             logger.error(f"列出檔案失敗: {str(e)}")
             return []
 
+    def delete_all_files(self, remote_dir: str) -> bool:
+        """
+        刪除 SFTP 伺服器上指定目錄下的所有檔案。
+
+        Args:
+            remote_dir (str): 要清除檔案的遠端目錄
+
+        Returns:
+            bool: 成功則回傳 True，否則 False
+        """
+
+        try:
+            sftp = self.connect()
+            file_list = sftp.listdir(remote_dir)
+            for file in file_list:
+                remote_file_path = os.path.join(remote_dir, file)
+                sftp.remove(remote_file_path)
+                logger.info(f"已刪除檔案: {remote_file_path}")
+            return True
+        except Exception as e:
+            logger.error(f"刪除 SFTP 檔案失敗: {str(e)}")
+            return False
+
     def file_exists(self, remote_path: str) -> bool:
         try:
             sftp = self.connect()

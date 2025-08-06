@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Optional
 
 import uvicorn
+from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 from loguru import logger
@@ -10,6 +11,8 @@ from pydantic import BaseModel
 
 from app.core.handler_factory import HandlerFactory
 from app.models.xml_models import APIResponse
+from app.services.daily_upload_services import DailyUploadService
+from app.services.sftp_service import SFTPService
 from app.services.soap_service import SOAPService
 from app.services.xml_parser import XMLParserService
 from config.settings import settings
@@ -23,11 +26,17 @@ app = FastAPI(title="TDCC SFTP Service", description="TDCC 集保資訊自動化
 
 xml_parser = XMLParserService()
 soap_service = SOAPService()
+scheduler = BackgroundScheduler()
 
 
 @app.on_event("startup")
 async def startup_event():
     logger.info("TDCC SFTP Service 啟動中...")
+
+    logger.info("啟動 APScheduler 排程服務")
+    scheduler.add_job(DailyUploadService().execute, "cron", hour=3, minute=0)
+    scheduler.start()
+
     logger.info(f"支援的業務代碼: {HandlerFactory.get_supported_functions()}")
 
 
@@ -119,6 +128,10 @@ async def get_supported_functions():
             "165F_FTP": "存券交易日結資料收檔",
             "167F_FTP": "匯撥轉帳交易明細收檔",
             "180F_FTP": "證券轉撥收檔",
+            "182F_FTP": "證券庫存餘額收檔",
+            "185F_FTP": "標購管理收檔",
+            "374F_FTP": "借券查詢收檔",
+            "781F_FTP": "證券劃撥失敗查詢收檔",
         },
     }
 
@@ -186,6 +199,35 @@ async def soap_endpoint(request: Request, authorization: Optional[str] = Header(
 async def bluestar_service(request: Request, authorization: Optional[str] = Header(None)):
     """相容TDCC BlueStarService的SOAP端點"""
     return await soap_endpoint(request, authorization)
+
+
+@app.post("/upload-daily-files")
+def manual_upload_daily_files():
+    """手動端點: 更新靜態檔案到 SFTP 路徑"""
+    try:
+        service = DailyUploadService()
+        success = service.execute()
+        if success:
+            return {"status": "success", "message": "檔案成功上傳至 SFTP"}
+        else:
+            raise HTTPException(status_code=500, detail="SFTP 上傳失敗")
+    except Exception as e:
+        logger.error(f"每日檔案上傳失敗: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"處理失敗: {str(e)}")
+
+
+@app.delete("/sftp/clean-dir")
+async def clean_sftp_directory(remote_path: str = "/files"):
+    """
+    清除 SFTP 指定目錄下所有檔案。
+    - remote_path: 例如 `/files`
+    """
+    sftp_service = SFTPService()
+    success = sftp_service.delete_all_files(remote_path)
+    if success:
+        return {"status": "success", "message": f"{remote_path} 檔案已清除"}
+    else:
+        raise HTTPException(status_code=500, detail="清除 SFTP 檔案失敗")
 
 
 if __name__ == "__main__":
