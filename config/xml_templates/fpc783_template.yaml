@@ -1,0 +1,129 @@
+# FPC783 預收款券圈存彙計資料收檔 XML模板配置
+# 版本: 1.0
+# 描述: 定義FPC783的XML結構解析規則和模板
+
+# 繼承通用欄位定義
+extends: "./common_fields.yaml"
+
+metadata:
+  transaction_code: "783"
+  function_code: "783F_FTP"
+  description: "預收款券圈存彙計資料收檔"
+  version: "1.0"
+  supported_options:
+    option1: ["0", "1", "2"]  # 0=全部, 1=款項, 2=證券
+
+# FPC783專用欄位配置
+fields_config:
+  # 使用的欄位列表 (引用common_fields.yaml中定義的欄位)
+  required_fields:
+    - "autoftpfun"       # 業務訊息代碼 (783F_FTP)
+    - "TxCod"           # 交易代號 (783)
+    - "BrkCod"          # 參加人代號
+    - "BrokerNoLen"     # 證商代號長度(16進制，02~04)
+    - "BrokerNo"        # 證商代號 (經紀商：2~4位，自營商：4位)
+    - "CustodianNoLen"  # 保管機構代號長度(16進制，00或04)
+    - "CustodianNo"     # 保管機構代號
+    - "Option1Len"      # 選項1長度(16進制)
+    - "Option1"         # 類別 (此查詢選項值亦含於檔案名稱中)
+    - "FileNo"          # 檔案序號 (長度6位，若不使用則忽略)
+
+  # FPC783特定的預設值覆蓋
+  default_overrides:
+    TxCod: "783"
+    autoftpfun: "783F_FTP"
+    BrokerNoLen: "04"      # 16進制表示 (範圍02~04)
+    BrokerNo: "1480"       # 證商代號
+    CustodianNoLen: "04"   # 16進制表示 (00或04)
+    CustodianNo: "0000"    # 保管機構代號
+    Option1Len: "01"       # 16進制表示
+    Option1: "0"           # 預設全部
+    FileNo: "000001"       # 預設6位序號
+
+  # FPC783特定的驗證規則
+  validation_overrides:
+    required_fields: ["autoftpfun", "TxCod", "BrkCod"]
+
+# 回應文件生成設定
+response_generation:
+  # 檔案命名規則 (FPC783只有option1)
+  file_naming:
+    options_included: ["option1"]  # 檔名包含的選項 (格式：參加人_交易代號_日期_option1_序號)
+    
+  # 訊息模板
+  messages:
+    success:
+      "0": "FPC783預收款券圈存彙計資料(全部)收檔處理完成"
+      "1": "FPC783預收款券圈存彙計資料(款項)收檔處理完成"
+      "2": "FPC783預收款券圈存彙計資料(證券)收檔處理完成"
+    error: "FPC783預收款券圈存彙計資料收檔處理失敗: {error_message}"
+
+# 資料格式配置參考
+format_config_reference:
+  path: "./config/formats/fpc783_formats.yaml"
+  format_mapping:
+    "0": "all_types"
+    "1": "funds_only"
+    "2": "securities_only"
+
+# 測試資料模板
+test_templates:
+  option1_0:  # 全部
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-783-0" App="XML">
+          <version>1.0</version>
+          <autoftpfun>783F_FTP</autoftpfun>
+          <TxCod>783</TxCod>
+          <BrkCod>1480</BrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>1480</BrokerNo>
+          <CustodianNoLen>04</CustodianNoLen>
+          <CustodianNo>0000</CustodianNo>
+          <Option1Len>01</Option1Len>
+          <Option1>0</Option1>
+          <FileNo>000001</FileNo>
+      </BlueStar>
+    expected_result:
+      option1: "0"
+      format_name: "all_types"
+      
+  option1_1:  # 款項
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-783-1" App="XML">
+          <version>1.0</version>
+          <autoftpfun>783F_FTP</autoftpfun>
+          <TxCod>783</TxCod>
+          <BrkCod>1480</BrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>1480</BrokerNo>
+          <CustodianNoLen>04</CustodianNoLen>
+          <CustodianNo>0000</CustodianNo>
+          <Option1Len>01</Option1Len>
+          <Option1>1</Option1>
+          <FileNo>000001</FileNo>
+      </BlueStar>
+    expected_result:
+      option1: "1"
+      format_name: "funds_only"
+      
+  option1_2:  # 證券
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-783-2" App="XML">
+          <version>1.0</version>
+          <autoftpfun>783F_FTP</autoftpfun>
+          <TxCod>783</TxCod>
+          <BrkCod>1480</BrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>1480</BrokerNo>
+          <CustodianNoLen>04</CustodianNoLen>
+          <CustodianNo>0000</CustodianNo>
+          <Option1Len>01</Option1Len>
+          <Option1>2</Option1>
+          <FileNo>000001</FileNo>
+      </BlueStar>
+    expected_result:
+      option1: "2"
+      format_name: "securities_only"

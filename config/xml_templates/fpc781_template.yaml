@@ -1,4 +1,4 @@
-# FPC781 證券劃撥失敗查詢收檔 XML模板配置
+# FPC781 預收款券圈存解圈異動明細收檔 XML模板配置
 # 版本: 1.0
 # 描述: 定義FPC781的XML結構解析規則和模板
 
@@ -8,10 +8,10 @@ extends: "./common_fields.yaml"
 metadata:
   transaction_code: "781"
   function_code: "781F_FTP"
-  description: "證券劃撥失敗查詢收檔"
+  description: "預收款券圈存解圈異動明細收檔"
   version: "1.0"
   supported_options:
-    option1: ["0", "1", "2"]  # 0=全部, 1=款項, 2=證券
+    option1: ["0", "1", "2"]  # 0=全部(預設), 1=款項, 2=證券
 
 # FPC781專用欄位配置
 fields_config:
@@ -20,28 +20,30 @@ fields_config:
     - "autoftpfun"     # 業務訊息代碼 (781F_FTP)
     - "TxCod"         # 交易代號 (781)
     - "BrkCod"        # 參加人代號
-    - "BrokerNoLen"   # 證商代號長度(16進制)
-    - "BrokerNo"      # 證商代號
-    - "StockNoLen"    # 證券代號長度(16進制)
-    - "StockNo"       # 證券代號 (999999表全部)
+    - "BrokerNoLen"   # 證商代號長度(16進制，02~04)
+    - "BrokerNo"      # 證商代號 (經紀商：2~4位，自營商：4位，若證券商執行此欄位必輸)
+    - "CustodianNoLen" # 保管機構代號長度(16進制，00或04)
+    - "CustodianNo"   # 保管機構代號 (若保管機構執行此欄位必輸)
     - "Option1Len"    # 選項1長度(16進制)
-    - "Option1"       # 查詢類型(0=全部,1=款項,2=證券)
-    - "FileNo"        # 檔案序號
+    - "Option1"       # 類別 (0=全部, 1=款項, 2=證券)
+    - "FileNo"        # 檔案序號 (長度6位，若不使用則忽略)
 
   # FPC781特定的預設值覆蓋
   default_overrides:
     TxCod: "781"
     autoftpfun: "781F_FTP"
-    BrokerNoLen: "04"    # 預設4位
-    BrokerNo: "0001"
-    StockNoLen: "06"
-    StockNo: "999999"    # 預設查詢全部
-    Option1Len: "01"
+    BrokerNoLen: "04"    # 16進制表示 (範圍02~04)
+    BrokerNo: "1480"     # 證商代號
+    CustodianNoLen: "04" # 16進制表示 (00或04)
+    CustodianNo: "0000" # 保管機構代號
+    Option1Len: "01"     # 16進制表示
     Option1: "0"         # 預設全部
+    FileNo: "000001"     # 預設6位序號
 
   # FPC781特定的驗證規則
   validation_overrides:
     required_fields: ["autoftpfun", "TxCod", "BrkCod"]
+    # 證券商執行時BrokerNo必輸，保管機構執行時CustodianNo必輸
 
 # 回應文件生成設定
 response_generation:
@@ -52,10 +54,10 @@ response_generation:
   # 訊息模板
   messages:
     success:
-      "0": "FPC781證券劃撥失敗查詢(全部)收檔處理完成"
-      "1": "FPC781證券劃撥失敗查詢(款項)收檔處理完成"
-      "2": "FPC781證券劃撥失敗查詢(證券)收檔處理完成"
-    error: "FPC781證券劃撥失敗查詢收檔處理失敗: {error_message}"
+      "0": "FPC781預收款券圈存解圈異動明細(全部)收檔處理完成"
+      "1": "FPC781預收款券圈存解圈異動明細(款項)收檔處理完成"
+      "2": "FPC781預收款券圈存解圈異動明細(證券)收檔處理完成"
+    error: "FPC781預收款券圈存解圈異動明細收檔處理失敗: {error_message}"
 
 # 資料格式配置參考
 format_config_reference:
@@ -76,12 +78,12 @@ test_templates:
           <TxCod>781</TxCod>
           <BrkCod>1480</BrkCod>
           <BrokerNoLen>04</BrokerNoLen>
-          <BrokerNo>0001</BrokerNo>
-          <StockNoLen>06</StockNoLen>
-          <StockNo>999999</StockNo>
+          <BrokerNo>1480</BrokerNo>
+          <CustodianNoLen>04</CustodianNoLen>
+          <CustodianNo>0000</CustodianNo>
           <Option1Len>01</Option1Len>
           <Option1>0</Option1>
-          <FileNo>000000001</FileNo>
+          <FileNo>000001</FileNo>
       </BlueStar>
     expected_result:
       option1: "0"
@@ -96,12 +98,12 @@ test_templates:
           <TxCod>781</TxCod>
           <BrkCod>1480</BrkCod>
           <BrokerNoLen>04</BrokerNoLen>
-          <BrokerNo>0001</BrokerNo>
-          <StockNoLen>06</StockNoLen>
-          <StockNo>999999</StockNo>
+          <BrokerNo>1480</BrokerNo>
+          <CustodianNoLen>04</CustodianNoLen>
+          <CustodianNo>0000</CustodianNo>
           <Option1Len>01</Option1Len>
           <Option1>1</Option1>
-          <FileNo>000000001</FileNo>
+          <FileNo>000001</FileNo>
       </BlueStar>
     expected_result:
       option1: "1"
@@ -116,12 +118,12 @@ test_templates:
           <TxCod>781</TxCod>
           <BrkCod>1480</BrkCod>
           <BrokerNoLen>04</BrokerNoLen>
-          <BrokerNo>0001</BrokerNo>
-          <StockNoLen>06</StockNoLen>
-          <StockNo>999999</StockNo>
+          <BrokerNo>1480</BrokerNo>
+          <CustodianNoLen>04</CustodianNoLen>
+          <CustodianNo>0000</CustodianNo>
           <Option1Len>01</Option1Len>
           <Option1>2</Option1>
-          <FileNo>000000001</FileNo>
+          <FileNo>000001</FileNo>
       </BlueStar>
     expected_result:
       option1: "2"

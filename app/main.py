@@ -124,15 +124,6 @@ async def get_supported_functions():
     """取得所有支援的業務功能"""
     return {
         "supported_functions": HandlerFactory.get_supported_functions(),
-        "descriptions": {
-            "165F_FTP": "存券交易日結資料收檔",
-            "167F_FTP": "匯撥轉帳交易明細收檔",
-            "180F_FTP": "證券轉撥收檔",
-            "182F_FTP": "證券庫存餘額收檔",
-            "185F_FTP": "標購管理收檔",
-            "374F_FTP": "借券查詢收檔",
-            "781F_FTP": "證券劃撥失敗查詢收檔",
-        },
     }
 
 

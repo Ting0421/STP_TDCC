@@ -1,0 +1,144 @@
+# FPC K17 保管機構逐筆/帳號別確認通知收檔 XML模板配置
+# 版本: 1.0
+# 描述: 定義FPC K17的XML結構解析規則和模板
+
+# 繼承通用欄位定義
+extends: "./common_fields.yaml"
+
+metadata:
+  transaction_code: "K17"
+  function_code: "K17F_FTP"
+  description: "保管機構逐筆/帳號別確認通知收檔"
+  version: "1.0"
+  supported_options:
+    inq_type: ["1", "2"]  # 1=保管機構, 2=證券商
+    option1: ["0", "1", "2", "3", "4"]  # 0=全部, 1=已完成, 2=未完成, 3=未預撥, 4=未通知
+
+# FPC K17專用欄位配置
+fields_config:
+  # 使用的欄位列表 (引用common_fields.yaml中定義的欄位)
+  required_fields:
+    - "autoftpfun"      # 業務訊息代碼 (K17F_FTP)
+    - "TxCod"          # 交易代號 (K17)
+    - "BrkCod"         # 參加人代號
+    - "MatchDateLen"   # 成交日期長度(16進制)
+    - "MatchDate"      # 成交日期
+    - "CustodianNoLen" # 保管機構代號長度(16進制)
+    - "CustodianNo"    # 保管機構代號 (9999表全部)
+    - "BrokerNoLen"    # 證券商代號長度(16進制)
+    - "BrokerNo"       # 證券商代號 (9999表全部)
+    - "InqTypeLen"     # 查詢類別長度(16進制)
+    - "InqType"        # 查詢類別 (1=保管機構, 2=證券商)
+    - "Option1Len"     # 確認類別長度(16進制)
+    - "Option1"        # 確認類別
+    - "FileNo"         # 檔案序號 (長度6位，若不使用則忽略此標記)
+
+  # FPC K17特定的預設值覆蓋
+  default_overrides:
+    TxCod: "K17"
+    autoftpfun: "K17F_FTP"
+    MatchDateLen: "07"     # 16進制表示
+    MatchDate: "0000000"   # 成交日期
+    CustodianNoLen: "04"   # 16進制表示
+    CustodianNo: "9999"    # 預設全部
+    BrokerNoLen: "04"      # 16進制表示
+    BrokerNo: "9999"       # 預設全部
+    InqTypeLen: "01"       # 16進制表示
+    InqType: "1"           # 預設查詢類別：保管機構
+    Option1Len: "01"       # 16進制表示
+    Option1: "0"           # 預設確認類別：全部
+    FileNo: "000001"       # 預設檔案序號
+
+  # FPC K17特定的驗證規則
+  validation_overrides:
+    required_fields: ["autoftpfun", "TxCod", "BrkCod"]
+    inq_type_values: ["1", "2"]
+    option1_values: ["0", "1", "2", "3", "4"]
+
+# 回應文件生成設定
+response_generation:
+  # 檔案命名規則 (FPC K17有inq_type和option1)
+  file_naming:
+    options_included: ["inq_type", "option1"]  # 檔名包含的選項 (格式：參加人_交易代號_日期_inq_type_option1_序號)
+    
+  # 訊息模板
+  messages:
+    success:
+      "1_0": "FPC K17保管機構逐筆/帳號別確認通知-保管機構全部收檔處理完成"
+      "1_1": "FPC K17保管機構逐筆/帳號別確認通知-保管機構已完成收檔處理完成"
+      "1_2": "FPC K17保管機構逐筆/帳號別確認通知-保管機構未完成收檔處理完成"
+      "1_3": "FPC K17保管機構逐筆/帳號別確認通知-保管機構未預撥收檔處理完成"
+      "1_4": "FPC K17保管機構逐筆/帳號別確認通知-保管機構未通知收檔處理完成"
+      "2_0": "FPC K17保管機構逐筆/帳號別確認通知-證券商全部收檔處理完成"
+      "2_1": "FPC K17保管機構逐筆/帳號別確認通知-證券商已完成收檔處理完成"
+      "2_2": "FPC K17保管機構逐筆/帳號別確認通知-證券商未完成收檔處理完成"
+      "2_3": "FPC K17保管機構逐筆/帳號別確認通知-證券商未預撥收檔處理完成"
+      "2_4": "FPC K17保管機構逐筆/帳號別確認通知-證券商未通知收檔處理完成"
+    error: "FPC K17保管機構逐筆/帳號別確認通知收檔處理失敗: {error_message}"
+
+# 資料格式配置參考
+format_config_reference:
+  path: "./config/formats/fpcK17_formats.yaml"
+  format_mapping:
+    "1_0": "custodian_all"         # 保管機構-全部
+    "1_1": "custodian_completed"   # 保管機構-已完成
+    "1_2": "custodian_incomplete"  # 保管機構-未完成
+    "1_3": "custodian_not_advance" # 保管機構-未預撥
+    "1_4": "custodian_not_notify"  # 保管機構-未通知
+    "2_0": "broker_all"            # 證券商-全部
+    "2_1": "broker_completed"      # 證券商-已完成
+    "2_2": "broker_incomplete"     # 證券商-未完成
+    "2_3": "broker_not_advance"    # 證券商-未預撥
+    "2_4": "broker_not_notify"     # 證券商-未通知
+
+# 測試資料模板
+test_templates:
+  inq_type_1_option1_0:  # 保管機構-全部
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-K17-1-0" App="XML">
+          <version>1.0</version>
+          <autoftpfun>K17F_FTP</autoftpfun>
+          <TxCod>K17</TxCod>
+          <BrkCod>1480</BrkCod>
+          <MatchDateLen>07</MatchDateLen>
+          <MatchDate>0000000</MatchDate>
+          <CustodianNoLen>04</CustodianNoLen>
+          <CustodianNo>9999</CustodianNo>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>9999</BrokerNo>
+          <InqTypeLen>01</InqTypeLen>
+          <InqType>1</InqType>
+          <Option1Len>01</Option1Len>
+          <Option1>0</Option1>
+          <FileNo>000001</FileNo>
+      </BlueStar>
+    expected_result:
+      inq_type: "1"
+      option1: "0"
+      format_name: "custodian_all"
+      
+  inq_type_2_option1_1:  # 證券商-已完成
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-K17-2-1" App="XML">
+          <version>1.0</version>
+          <autoftpfun>K17F_FTP</autoftpfun>
+          <TxCod>K17</TxCod>
+          <BrkCod>1480</BrkCod>
+          <MatchDateLen>07</MatchDateLen>
+          <MatchDate>0000000</MatchDate>
+          <CustodianNoLen>04</CustodianNoLen>
+          <CustodianNo>0001</CustodianNo>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>0002</BrokerNo>
+          <InqTypeLen>01</InqTypeLen>
+          <InqType>2</InqType>
+          <Option1Len>01</Option1Len>
+          <Option1>1</Option1>
+          <FileNo>000001</FileNo>
+      </BlueStar>
+    expected_result:
+      inq_type: "2"
+      option1: "1"
+      format_name: "broker_completed"

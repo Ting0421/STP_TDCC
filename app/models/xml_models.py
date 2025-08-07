@@ -82,10 +82,53 @@ class FPC374Request(BaseFPCRequest):
 
 
 class FPC781Request(BaseFPCRequest):
-    stock_no_len: str = Field(default="06", description="證券代號長度(16進制)")
-    stock_no: str = Field(default="999999", description="證券代號, 999999表全部")
+    custodian_no_len: str = Field(default="04", description="保管機構代號長度(16進制)")
+    custodian_no: str = Field(default="0000", description="保管機構代號")
     option1_len: str = Field(default="01", description="查詢類型長度(16進制)")
     option1: str = Field(default="0", description="查詢類型: 0=全部,1=款項,2=證券")
+
+
+class FPC783Request(BaseFPCRequest):
+    custodian_no_len: str = Field(default="04", description="保管機構代號長度(16進制)")
+    custodian_no: str = Field(default="0000", description="保管機構代號")
+    option1_len: str = Field(default="01", description="類別長度(16進制)")
+    option1: str = Field(default="0", description="類別: 0=全部,1=款項,2=證券")
+
+
+class FPCB02Request(BaseFPCRequest):
+    match_date_len: str = Field(default="07", description="成交日期長度(16進制)")
+    match_date: str = Field(default="0000000", description="成交日期")
+    option1_len: str = Field(default="01", description="查詢類別長度(16進制)")
+    option1: str = Field(default="0", description="查詢類別: 0=傳送成功資料")
+    send_time_len: str = Field(default="06", description="傳送起始時間長度(16進制)")
+    send_time: str = Field(default="000000", description="傳送起始時間(限查詢類別<1>使用)")
+    option2_len: str = Field(default="01", description="幣別長度(16進制)")
+    option2: str = Field(default="1", description="幣別: 1=新台幣")
+
+
+class FPCK17Request(BaseFPCRequest):
+    match_date_len: str = Field(default="07", description="成交日期長度(16進制)")
+    match_date: str = Field(default="0000000", description="成交日期")
+    custodian_no_len: str = Field(default="04", description="保管機構代號長度(16進制)")
+    custodian_no: str = Field(default="9999", description="保管機構代號(9999表全部)")
+    inq_type_len: str = Field(default="01", description="查詢類別長度(16進制)")
+    inq_type: str = Field(default="1", description="查詢類別: 1=保管機構, 2=證券商")
+    option1_len: str = Field(default="01", description="確認類別長度(16進制)")
+    option1: str = Field(default="0", description="確認類別: 0=全部, 1=已完成, 2=未完成, 3=未預撥, 4=未通知")
+
+
+class FPCB98Request(BaseFPCRequest):
+    custodian_no_len: str = Field(default="04", description="保管機構代號長度(16進制)")
+    custodian_no: str = Field(default="0000", description="保管機構代號")
+    stock_no_len: str = Field(default="06", description="證券代號長度(16進制)")
+    stock_no: str = Field(default="999999", description="證券代號(999999表全部)")
+    option1_len: str = Field(default="01", description="查詢類別長度(16進制)")
+    option1: str = Field(default="1", description="查詢類別: 1=保管機構查詢, 2=證券商查詢")
+
+
+class FPCA68Request(BaseFPCRequest):
+    option1_len: str = Field(default="01", description="查詢類別長度(16進制)")
+    option1: str = Field(default="1", description="查詢類別: 1=以帳號列印全部資料, 3=列印興櫃股票全部資料")
 
 
 class APIResponse(BaseModel):

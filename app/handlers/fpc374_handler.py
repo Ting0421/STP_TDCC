@@ -98,66 +98,28 @@ class FPC374Handler(BaseHandler):
             return take_borrow_date
 
     def generate_response_file(self, request_data: Dict[str, Any]) -> Optional[str]:
+        """
+        使用新的檔案處理邏輯：從 resources/dynamic 抓取預設檔案並重新命名
+        FPC374 檔案命名格式：brkid_filecode_yyyymmdd_option1_SN
+        """
         try:
-            # 取得TDCC命名參數
-            participant_code = request_data.get("brk_cod", "1480")
-            transaction_code = "374"
-            option1 = request_data.get("option1", "1")
-            # FPC374檔名格式：參加人_交易代號_日期_option1_序號
-            options = [option1]
-            sequence = TDCCNamingUtils.parse_sequence_number(request_data)
+            logger.info("開始使用新的檔案處理邏輯：從 resources/dynamic 抓取預設檔案 (FPC374)")
 
-            # 確保目錄存在
-            output_dir = "./data/files"
-            os.makedirs(output_dir, exist_ok=True)
+            # 使用檔案匹配服務處理整個流程
+            zip_file_path = self.file_matcher.process_file_request(request_data)
 
-            # 生成臨時TXT檔案
-            txt_filename = TDCCNamingUtils.generate_temp_txt_filename(
-                participant_code, transaction_code, options, sequence
-            )
-            txt_file_path = os.path.join(output_dir, txt_filename)
-
-            # 生成TDCC格式內容
-            content = self._generate_tdcc_format(request_data)
-
-            with open(txt_file_path, "w", encoding="utf-8") as f:
-                f.write(content)
-
-            # 生成ZIP檔案
-            zip_filename = TDCCNamingUtils.generate_success_filename(
-                participant_code, transaction_code, options, sequence
-            )
-            zip_file_path = os.path.join(output_dir, zip_filename)
-
-            if TDCCNamingUtils.create_zip_from_txt(txt_file_path, zip_file_path):
-                # 刪除臨時TXT檔案
-                os.remove(txt_file_path)
+            if zip_file_path:
                 logger.info(f"FPC374回應檔案已生成: {zip_file_path}")
                 return zip_file_path
             else:
-                logger.error("ZIP檔案創建失敗")
-                return None
+                logger.error("檔案處理失敗，生成錯誤XML檔案")
+                return self._generate_error_file(request_data, "找不到匹配的檔案或檔案處理失敗")
 
         except Exception as e:
             logger.error(f"FPC374檔案生成失敗: {str(e)}")
             # 生成錯誤XML檔案
             return self._generate_error_file(request_data, str(e))
 
-    def _generate_tdcc_format(self, request_data: Dict[str, Any]) -> str:
-        """使用配置驅動格式化器生成檔案內容"""
-
-        # 根據Option1決定格式
-        option1 = request_data.get("option1", "1")
-        format_name = self._get_format_name(option1)
-
-        # 準備首筆記錄資料
-        header_data = {}
-
-        # 生成模擬明細資料
-        detail_records = self.formatter.get_mock_data(format_name, request_data)
-
-        # 生成完整檔案內容
-        return self.formatter.generate_file_content(format_name, header_data, detail_records, request_data)
 
     def _generate_error_file(self, request_data: Dict[str, Any], error_message: str) -> Optional[str]:
         """生成錯誤XML檔案"""

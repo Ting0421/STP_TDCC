@@ -19,7 +19,7 @@ class DailyUploadService:
 
     def __init__(self):
         # 原始檔案所在資料夾
-        self.static_dir = Path("./resources/static_file")
+        self.static_dir = Path("./resources/static")
         # 每日處理暫存資料夾
         self.daily_dir = Path("./data/daily")
         # SFTP 操作服務

@@ -12,6 +12,10 @@ from app.models.xml_models import (
     FPC185Request,
     FPC374Request,
     FPC781Request,
+    FPCB02Request,
+    FPCK17Request,
+    FPCB98Request,
+    FPCA68Request,
 )
 
 
@@ -77,6 +81,18 @@ class XMLParserService:
                 return result.__dict__
             if autoftpfun == "781F_FTP":
                 result = self._parse_fpc781(root, header)
+                return result.__dict__
+            if autoftpfun == "B02F_FTP":
+                result = self._parse_fpcB02(root, header)
+                return result.__dict__
+            if autoftpfun == "K17F_FTP":
+                result = self._parse_fpcK17(root, header)
+                return result.__dict__
+            if autoftpfun == "B98F_FTP":
+                result = self._parse_fpcB98(root, header)
+                return result.__dict__
+            if autoftpfun == "A68F_FTP":
+                result = self._parse_fpcA68(root, header)
                 return result.__dict__
 
             raise ValueError(f"不支援的業務訊息代碼: {autoftpfun}")
@@ -246,4 +262,72 @@ class XMLParserService:
             option1_len=self._get_text(root, "Option1Len") or "01",
             option1=self._get_text(root, "Option1") or "0",
             file_no=self._get_text(root, "FileNo") or "000000",
+        )
+
+    def _parse_fpcB02(self, root, header: BlueStarHeader) -> FPCB02Request:
+        return FPCB02Request(
+            header=header,
+            autoftpfun=self._get_text(root, "autoftpfun") or self._get_text(root, "AutoFtpFun") or "B02F_FTP",
+            tx_cod=self._get_text(root, "TxCod") or "B02",
+            brk_cod=self._get_text(root, "BrkCod") or "",
+            broker_no_len=self._get_text(root, "BrokerNoLen") or "04",
+            broker_no=self._get_text(root, "BrokerNo") or "0001",
+            match_date_len=self._get_text(root, "MatchDateLen") or "07",
+            match_date=self._get_text(root, "MatchDate") or "0000000",
+            option1_len=self._get_text(root, "Option1Len") or "01",
+            option1=self._get_text(root, "Option1") or "0",
+            send_time_len=self._get_text(root, "SendTimeLen") or "06",
+            send_time=self._get_text(root, "SendTime") or "000000",
+            option2_len=self._get_text(root, "Option2Len") or "01",
+            option2=self._get_text(root, "Option2") or "1",
+            file_no=self._get_text(root, "FileNo") or "000001",
+        )
+
+    def _parse_fpcK17(self, root, header: BlueStarHeader) -> FPCK17Request:
+        return FPCK17Request(
+            header=header,
+            autoftpfun=self._get_text(root, "autoftpfun") or self._get_text(root, "AutoFtpFun") or "K17F_FTP",
+            tx_cod=self._get_text(root, "TxCod") or "K17",
+            brk_cod=self._get_text(root, "BrkCod") or "",
+            broker_no_len=self._get_text(root, "BrokerNoLen") or "04",
+            broker_no=self._get_text(root, "BrokerNo") or "9999",
+            match_date_len=self._get_text(root, "MatchDateLen") or "07",
+            match_date=self._get_text(root, "MatchDate") or "0000000",
+            custodian_no_len=self._get_text(root, "CustodianNoLen") or "04",
+            custodian_no=self._get_text(root, "CustodianNo") or "9999",
+            inq_type_len=self._get_text(root, "InqTypeLen") or "01",
+            inq_type=self._get_text(root, "InqType") or "1",
+            option1_len=self._get_text(root, "Option1Len") or "01",
+            option1=self._get_text(root, "Option1") or "0",
+            file_no=self._get_text(root, "FileNo") or "000001",
+        )
+
+    def _parse_fpcB98(self, root, header: BlueStarHeader) -> FPCB98Request:
+        return FPCB98Request(
+            header=header,
+            autoftpfun=self._get_text(root, "autoftpfun") or self._get_text(root, "AutoFtpFun") or "B98F_FTP",
+            tx_cod=self._get_text(root, "TxCod") or "B98",
+            brk_cod=self._get_text(root, "BrkCod") or "",
+            broker_no_len=self._get_text(root, "BrokerNoLen") or "04",
+            broker_no=self._get_text(root, "BrokerNo") or "0001",
+            custodian_no_len=self._get_text(root, "CustodianNoLen") or "04",
+            custodian_no=self._get_text(root, "CustodianNo") or "0000",
+            stock_no_len=self._get_text(root, "StockNoLen") or "06",
+            stock_no=self._get_text(root, "StockNo") or "999999",
+            option1_len=self._get_text(root, "Option1Len") or "01",
+            option1=self._get_text(root, "Option1") or "1",
+            file_no=self._get_text(root, "FileNo") or "000001",
+        )
+
+    def _parse_fpcA68(self, root, header: BlueStarHeader) -> FPCA68Request:
+        return FPCA68Request(
+            header=header,
+            autoftpfun=self._get_text(root, "autoftpfun") or self._get_text(root, "AutoFtpFun") or "A68F_FTP",
+            tx_cod=self._get_text(root, "TxCod") or "A68",
+            brk_cod=self._get_text(root, "BrkCod") or "",
+            broker_no_len=self._get_text(root, "BrokerNoLen") or "04",
+            broker_no=self._get_text(root, "BrokerNo") or "1480",
+            option1_len=self._get_text(root, "Option1Len") or "01",
+            option1=self._get_text(root, "Option1") or "1",
+            file_no=self._get_text(root, "FileNo") or "000001",
         )

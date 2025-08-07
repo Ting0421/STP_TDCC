@@ -383,7 +383,6 @@ field_definitions:
       default: "0"
       validation_pattern: "^[0-9]$"
       
-      
     MarketTypeLen:
       tag_variants: ["MarketTypeLen", "MARKET_TYPE_LEN", "market_type_len"]
       type: "string"
@@ -495,7 +494,6 @@ field_definitions:
       default: "0000"
       validation_pattern: "^[0-9A-Za-z]{4}$"
 
-    # FPC180 專用欄位 - 交易類型和查詢類型
     TradeTypeLen:
       tag_variants: ["TradeTypeLen", "TRADE_TYPE_LEN", "trade_type_len"]
       type: "string"
@@ -521,6 +519,19 @@ field_definitions:
       description: "查詢類型 (0=一般查詢, 1=全部資料列印)"
       default: "1"
       validation_pattern: "^[01]$"
+
+    SendTimeLen:
+      tag_variants: ["SendTimeLen", "SEND_TIME_LEN", "send_time_len"]
+      type: "string"
+      description: "傳送起始時間長度(16進制)"
+      default: "06"
+
+    SendTime:
+      tag_variants: ["SendTime", "SEND_TIME", "send_time"]
+      type: "string"
+      description: "傳送起始時間(HHMMSS)"
+      default: "000000"
+      validation_pattern: "^[0-9]{6}$"
 
 # XML解析的通用規則
 parsing_rules:

@@ -79,14 +79,14 @@ test_templates:
               <BRK_COD>1480</BRK_COD>
               <BROKER_NO>0001</BROKER_NO>
               <AUTOFTPFUN>165F_FTP</AUTOFTPFUN>
-              <FILE_NO>000000001</FILE_NO>
+              <FILE_NO>000001</FILE_NO>
           </Header>
           <Body>
               <STOCK_NO_LEN>06</STOCK_NO_LEN>
               <STOCK_NO>999999</STOCK_NO>
               <OPTION1_LEN>01</OPTION1_LEN>
               <OPTION1>0</OPTION1>
-              <FILE_NO>000000001</FILE_NO>
+              <FILE_NO>000001</FILE_NO>
           </Body>
       </Root>
     expected_result:
@@ -103,14 +103,14 @@ test_templates:
               <BRK_COD>1480</BRK_COD>
               <BROKER_NO>0001</BROKER_NO>
               <AUTOFTPFUN>165F_FTP</AUTOFTPFUN>
-              <FILE_NO>000000001</FILE_NO>
+              <FILE_NO>000001</FILE_NO>
           </Header>
           <Body>
               <STOCK_NO_LEN>06</STOCK_NO_LEN>
               <STOCK_NO>999999</STOCK_NO>
               <OPTION1_LEN>01</OPTION1_LEN>
               <OPTION1>1</OPTION1>
-              <FILE_NO>000000001</FILE_NO>
+              <FILE_NO>000001</FILE_NO>
           </Body>
       </Root>
     expected_result:

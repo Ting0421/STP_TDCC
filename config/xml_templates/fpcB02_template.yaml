@@ -1,0 +1,99 @@
+# FPC B02 證券商買賣交割資料傳送收檔 XML模板配置
+# 版本: 1.0
+# 描述: 定義FPC B02的XML結構解析規則和模板
+
+# 繼承通用欄位定義
+extends: "./common_fields.yaml"
+
+metadata:
+  transaction_code: "B02"
+  function_code: "B02F_FTP"
+  description: "證券商買賣交割資料傳送收檔"
+  version: "1.0"
+  supported_options:
+    option1: ["0"]  # 0=傳送成功資料
+    option2: ["1"]  # 1=新台幣
+
+# FPC B02專用欄位配置
+fields_config:
+  # 使用的欄位列表 (引用common_fields.yaml中定義的欄位)
+  required_fields:
+    - "autoftpfun"      # 業務訊息代碼 (B02F_FTP)
+    - "TxCod"          # 交易代號 (B02)
+    - "BrkCod"         # 參加人代號
+    - "MatchDateLen"   # 成交日期長度(16進制)
+    - "MatchDate"      # 成交日期
+    - "BrokerNoLen"    # 證商代號長度(16進制)
+    - "BrokerNo"       # 證商代號 (經紀商：2~4位，自營商：4位)
+    - "Option1Len"     # 選項1長度(16進制)
+    - "Option1"        # 查詢類別
+    - "SendTimeLen"    # 傳送起始時間長度(16進制)
+    - "SendTime"       # 傳送起始時間 (限查詢類別<1>使用)
+    - "Option2Len"     # 選項2長度(16進制)
+    - "Option2"        # 幣別
+    - "FileNo"         # 檔案序號 (長度6位，若不使用則忽略此標記)
+
+  # FPC B02特定的預設值覆蓋
+  default_overrides:
+    TxCod: "B02"
+    autoftpfun: "B02F_FTP"
+    MatchDateLen: "07"     # 16進制表示
+    MatchDate: "0000000"   # 成交日期
+    BrokerNoLen: "04"      # 16進制表示
+    BrokerNo: "1480"       # 證商代號
+    Option1Len: "01"       # 16進制表示
+    Option1: "0"           # 預設查詢類別：傳送成功資料
+    SendTimeLen: "06"      # 16進制表示
+    SendTime: "000000"     # 傳送起始時間
+    Option2Len: "01"       # 16進制表示
+    Option2: "1"           # 預設幣別：新台幣
+    FileNo: "000001"       # 預設檔案序號
+
+  # FPC B02特定的驗證規則
+  validation_overrides:
+    required_fields: ["autoftpfun", "TxCod", "BrkCod"]
+
+# 回應文件生成設定
+response_generation:
+  # 檔案命名規則 (FPC B02有option1和option2)
+  file_naming:
+    options_included: ["option1", "option2"]  # 檔名包含的選項 (格式：參加人_交易代號_日期_option1_option2_序號)
+    
+  # 訊息模板
+  messages:
+    success:
+      "0_1": "FPC B02證券商買賣交割資料傳送成功資料-新台幣收檔處理完成"
+    error: "FPC B02證券商買賣交割資料收檔處理失敗: {error_message}"
+
+# 資料格式配置參考
+format_config_reference:
+  path: "./config/formats/fpcB02_formats.yaml"
+  format_mapping:
+    "0_1": "success_twd"       # 傳送成功資料-新台幣
+
+# 測試資料模板
+test_templates:
+  option1_0_option2_1:  # 傳送成功資料-新台幣
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-B02-0-1" App="XML">
+          <version>1.0</version>
+          <autoftpfun>B02F_FTP</autoftpfun>
+          <TxCod>B02</TxCod>
+          <BrkCod>1480</BrkCod>
+          <MatchDateLen>07</MatchDateLen>
+          <MatchDate>0000000</MatchDate>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>1480</BrokerNo>
+          <Option1Len>01</Option1Len>
+          <Option1>0</Option1>
+          <SendTimeLen>06</SendTimeLen>
+          <SendTime>000000</SendTime>
+          <Option2Len>01</Option2Len>
+          <Option2>1</Option2>
+          <FileNo>000001</FileNo>
+      </BlueStar>
+    expected_result:
+      option1: "0"
+      option2: "1"
+      format_name: "success_twd"
