@@ -3,25 +3,24 @@ from typing import Any, Dict, Optional
 
 from loguru import logger
 
-from app.formats.config_driven_formatter import ConfigDrivenFormatter
 from app.handlers.base_handler import BaseHandler
 from app.models.xml_models import APIResponse, FPC185Request
+from app.services.file_matcher import FileMatcherService
 from app.utils.tdcc_naming import TDCCNamingUtils
-from app.utils.timezone import format_display_datetime, get_current_time, get_date_string
+from app.utils.timezone import get_current_time
 
 
 class FPC185Handler(BaseHandler):
     def __init__(self):
         super().__init__()
-        config_path = "./config/formats/fpc185_formats.yaml"
-        self.formatter = ConfigDrivenFormatter(config_path)
+        self.file_matcher = FileMatcherService()
 
     def process_request(self, request_data: Dict[str, Any]) -> APIResponse:
         try:
             # 解析FPC185請求
             fpc185_request = FPC185Request(**request_data)
 
-            # 模擬生成標購管理資料
+            # 模擬生成交割清單/給付結算清單資料
             response_file = self.generate_response_file(request_data)
 
             # 根據Option1和Option2決定訊息
@@ -32,12 +31,12 @@ class FPC185Handler(BaseHandler):
 
             return APIResponse(
                 success=True,
-                message=f"FPC185{transaction_type}{market_type}標購管理收檔處理完成",
+                message=f"FPC185{transaction_type}{market_type}交割清單/給付結算清單資料收檔處理完成",
                 data={
                     "tx_cod": fpc185_request.tx_cod,
                     "brk_cod": fpc185_request.brk_cod,
                     "broker_no": fpc185_request.broker_no,
-                    "stock_no": fpc185_request.stock_no,
+                    "match_date": getattr(fpc185_request, 'match_date', '0000000'),
                     "option1": fpc185_request.option1,
                     "option2": fpc185_request.option2,
                     "transaction_type": transaction_type,
@@ -58,14 +57,14 @@ class FPC185Handler(BaseHandler):
 
     def _get_market_type_name(self, option2: str) -> str:
         """根據Option2取得市場類型名稱"""
-        type_mapping = {"0": "上市", "1": "上櫃", "2": "興櫃"}
+        type_mapping = {"0": "集中", "1": "櫃檯", "2": "興櫃", "9": "集中+櫃檯"}
         return type_mapping.get(option2, f"未知市場({option2})")
 
     def _get_format_name(self, option1: str, option2: str) -> str:
         """根據Option1和Option2取得格式名稱"""
         # 使用組合方式命名格式
         option1_map = {"1": "twd", "2": "foreign", "4": "special"}  # 新台幣  # 外幣  # 證金/天然災害
-        option2_map = {"0": "listed", "1": "otc", "2": "emerging"}  # 上市  # 上櫃  # 興櫃
+        option2_map = {"0": "listed", "1": "otc", "2": "emerging", "9": "combined"}  # 集中  # 櫃檯  # 興櫃  # 集中+櫃檯
 
         format_prefix = option1_map.get(option1, "twd")
         format_suffix = option2_map.get(option2, "listed")
@@ -74,7 +73,7 @@ class FPC185Handler(BaseHandler):
     def generate_response_file(self, request_data: Dict[str, Any]) -> Optional[str]:
         try:
             # 取得TDCC命名參數
-            participant_code = request_data.get("brk_cod", "9800")
+            participant_code = request_data.get("brk_cod", "1480")
             transaction_code = "185"
             option1 = request_data.get("option1", "1")
             option2 = request_data.get("option2", "0")
@@ -139,7 +138,7 @@ class FPC185Handler(BaseHandler):
         """生成錯誤XML檔案"""
         try:
             # 取得TDCC命名參數
-            participant_code = request_data.get("brk_cod", "9800")
+            participant_code = request_data.get("brk_cod", "1480")
             transaction_code = "185"
             option1 = request_data.get("option1", "1")
             option2 = request_data.get("option2", "0")
