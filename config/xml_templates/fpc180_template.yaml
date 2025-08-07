@@ -1,6 +1,7 @@
 # FPC180 集中市場/櫃檯市場交易明細收檔 XML模板配置
-# 版本: 1.0
+# 版本: 2.0
 # 描述: 定義FPC180的XML結構解析規則和模板
+# 參考文件: FPC_180_收檔媒體格式說明書.pdf
 
 # 繼承通用欄位定義
 extends: "./common_fields.yaml"
@@ -9,9 +10,11 @@ metadata:
   transaction_code: "180"
   function_code: "180F_FTP"
   description: "集中市場/櫃檯市場交易明細收檔"
-  version: "1.0"
+  version: "2.0"
+  record_length: 92  # 固定記錄長度 92 bytes
   supported_options:
     option1: ["0", "1"]  # 0=集中市場, 1=櫃檯市場
+    # 根據PDF分析，FPC180主要透過記錄內欄位控制查詢條件，而非Option參數
 
 # FPC180專用欄位配置
 fields_config:
@@ -26,7 +29,12 @@ fields_config:
     - "StockNo"       # 證券代號 (999999表全部)
     - "Option1Len"    # 選項1長度(16進制)
     - "Option1"       # 市場別(0=集中市場, 1=櫃檯市場)
+    - "TradeTypeLen"  # 交易類型長度(16進制)
+    - "TradeType"     # 交易類型 (買賣別: 0=買進, 1=賣出, 9=全部)
+    - "InqTypeLen"    # 查詢類型長度(16進制) 
+    - "InqType"       # 查詢類型 (0=一般查詢, 1=全部資料列印)
     - "FileNo"        # 檔案序號
+
 
   # FPC180特定的預設值覆蓋
   default_overrides:
@@ -38,10 +46,17 @@ fields_config:
     StockNo: "999999"    # 預設查詢全部
     Option1Len: "01"
     Option1: "0"         # 預設集中市場
+    TradeTypeLen: "01"
+    TradeType: "9"       # 預設全部 (買+賣)
+    InqTypeLen: "01"
+    InqType: "1"         # 固定為全部資料列印
 
   # FPC180特定的驗證規則
   validation_overrides:
-    required_fields: ["autoftpfun", "TxCod", "BrkCod"]
+    required_fields: ["autoftpfun", "TxCod", "BrkCod", "Option1"]
+    trade_type_values: ["0", "1", "9"]  # 0=買進, 1=賣出, 9=全部
+    inq_type_values: ["1"]              # 固定為1=全部資料列印
+    market_type_values: ["0", "1"]      # 0=集中市場, 1=櫃檯市場
 
 # 回應文件生成設定
 response_generation:
@@ -65,10 +80,10 @@ format_config_reference:
 
 # 測試資料模板
 test_templates:
-  option1_0:  # 集中市場
+  option1_0_full:  # 集中市場 - 完整參數
     xml: |
       <?xml version="1.0" encoding="UTF-8"?>
-      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-180-0" App="XML">
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-180-0-full" App="XML">
           <version>1.0</version>
           <autoftpfun>180F_FTP</autoftpfun>
           <TxCod>180</TxCod>
@@ -79,16 +94,22 @@ test_templates:
           <StockNo>999999</StockNo>
           <Option1Len>01</Option1Len>
           <Option1>0</Option1>
-          <FileNo>000000001</FileNo>
+          <TradeTypeLen>01</TradeTypeLen>
+          <TradeType>9</TradeType>
+          <InqTypeLen>01</InqTypeLen>
+          <InqType>1</InqType>
+          <FileNo>000001</FileNo>
       </BlueStar>
     expected_result:
       option1: "0"
+      trade_type: "9"
+      inq_type: "1"
       format_name: "listed"
       
-  option1_1:  # 櫃檯市場
+  option1_1_full:  # 櫃檯市場 - 完整參數
     xml: |
       <?xml version="1.0" encoding="UTF-8"?>
-      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-180-1" App="XML">
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-180-1-full" App="XML">
           <version>1.0</version>
           <autoftpfun>180F_FTP</autoftpfun>
           <TxCod>180</TxCod>
@@ -99,8 +120,14 @@ test_templates:
           <StockNo>999999</StockNo>
           <Option1Len>01</Option1Len>
           <Option1>1</Option1>
-          <FileNo>000000001</FileNo>
+          <TradeTypeLen>01</TradeTypeLen>
+          <TradeType>0</TradeType>
+          <InqTypeLen>01</InqTypeLen>
+          <InqType>1</InqType>
+          <FileNo>000002</FileNo>
       </BlueStar>
     expected_result:
       option1: "1"
+      trade_type: "0"  # 買進交易
+      inq_type: "1"
       format_name: "otc"

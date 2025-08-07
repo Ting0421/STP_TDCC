@@ -141,6 +141,7 @@ class FileMatcherService:
     def process_file_request(self, request_data: Dict[str, Any]) -> Optional[str]:
         """
         處理檔案請求的完整流程
+        支援動態 0~5個 option 參數
         
         Args:
             request_data: 請求資料
@@ -154,14 +155,24 @@ class FileMatcherService:
             # 產生目標檔名
             participant_code = request_data.get("brk_cod", "1480")
             transaction_code = request_data.get("tx_cod", "165")
-            option1 = request_data.get("option1", "1")
-            option2 = request_data.get("option2", "1")
             sequence = TDCCNamingUtils.parse_sequence_number(request_data)
             
+            # 動態提取所有存在的option參數 (option1~option5)
+            options = []
+            for i in range(1, 6):  # option1 到 option5
+                option_key = f"option{i}"
+                if option_key in request_data and request_data[option_key] is not None:
+                    options.append(request_data[option_key])
+                else:
+                    # 如果某個option不存在，停止搜尋後續option (保持順序性)
+                    break
+            
+            logger.info(f"動態提取option參數: {options}")
+            
             # 生成檔名 (不包含副檔名)
-            options = [option1, option2]
+            # 如果沒有option，則傳入空列表
             target_filename = TDCCNamingUtils.generate_base_filename(
-                participant_code, transaction_code, options, sequence
+                participant_code, transaction_code, options if options else [], sequence
             )
             
             logger.info(f"目標檔名: {target_filename}")

@@ -3,48 +3,46 @@ from typing import Any, Dict, Optional
 
 from loguru import logger
 
-from app.formats.config_driven_formatter import ConfigDrivenFormatter
 from app.handlers.base_handler import BaseHandler
 from app.models.xml_models import APIResponse, FPC374Request
+from app.services.file_matcher import FileMatcherService
 from app.utils.tdcc_naming import TDCCNamingUtils
-from app.utils.timezone import format_display_datetime, get_current_time, get_date_string
+from app.utils.timezone import get_current_time
 
 
 class FPC374Handler(BaseHandler):
     def __init__(self):
         super().__init__()
-        config_path = "./config/formats/fpc374_formats.yaml"
-        self.formatter = ConfigDrivenFormatter(config_path)
+        self.file_matcher = FileMatcherService()
 
     def process_request(self, request_data: Dict[str, Any]) -> APIResponse:
         try:
             # 解析FPC374請求
             fpc374_request = FPC374Request(**request_data)
 
-            # 驗證借出期間格式
+            # 驗證取借日格式
             if not self._validate_take_borrow_date(fpc374_request.take_borrow_date):
                 return APIResponse(
-                    success=False, message=f"FPC374處理失敗: 借出期間格式錯誤 ({fpc374_request.take_borrow_date})"
+                    success=False, message=f"FPC374處理失敗: 取借日格式錯誤 ({fpc374_request.take_borrow_date})"
                 )
 
-            # 模擬生成借券查詢資料
+            # 模擬生成借券明細資料
             response_file = self.generate_response_file(request_data)
 
             # 根據Option1決定訊息
             option1 = fpc374_request.option1
             query_type = self._get_query_type_name(option1)
 
-            # 格式化借出期間顯示
+            # 格式化取借日顯示
             take_borrow_date_display = self._format_take_borrow_date_display(fpc374_request.take_borrow_date)
 
             return APIResponse(
                 success=True,
-                message=f"FPC374{query_type}收檔處理完成",
+                message=f"FPC374{query_type}明細資料收檔處理完成",
                 data={
                     "tx_cod": fpc374_request.tx_cod,
                     "brk_cod": fpc374_request.brk_cod,
                     "broker_no": fpc374_request.broker_no,
-                    "stock_no": fpc374_request.stock_no,
                     "take_borrow_date": fpc374_request.take_borrow_date,
                     "take_borrow_date_display": take_borrow_date_display,
                     "option1": fpc374_request.option1,
@@ -60,7 +58,7 @@ class FPC374Handler(BaseHandler):
 
     def _get_query_type_name(self, option1: str) -> str:
         """根據Option1取得查詢類型名稱"""
-        type_mapping = {"1": "借券查詢", "2": "借出查詢", "5": "借貸證券借出查詢", "6": "借貸證券借入查詢"}
+        type_mapping = {"1": "借券查詢(預設)", "2": "借出查詢", "5": "借貸證券借出查詢", "6": "借貸證券借入查詢"}
         return type_mapping.get(option1, f"未知類型({option1})")
 
     def _get_format_name(self, option1: str) -> str:
@@ -74,45 +72,35 @@ class FPC374Handler(BaseHandler):
         return format_mapping.get(option1, "borrow_inquiry")
 
     def _validate_take_borrow_date(self, take_borrow_date: str) -> bool:
-        """驗證借出期間格式"""
-        if take_borrow_date == "00000000":
+        """驗證取借日格式 (7位數字)"""
+        if take_borrow_date == "0000000":
             return True  # 空白表示不限制
 
-        # 驗證日期格式 YYYYMMDD
-        if len(take_borrow_date) != 8:
+        # 驗證日期格式 (7位數字)
+        if len(take_borrow_date) != 7:
             return False
 
         try:
-            year = int(take_borrow_date[:4])
-            month = int(take_borrow_date[4:6])
-            day = int(take_borrow_date[6:8])
-
-            # 基本日期範圍驗證
-            if year < 1900 or year > 2100:
-                return False
-            if month < 1 or month > 12:
-                return False
-            if day < 1 or day > 31:
-                return False
-
+            # 只驗證是否為數字
+            int(take_borrow_date)
             return True
         except ValueError:
             return False
 
     def _format_take_borrow_date_display(self, take_borrow_date: str) -> str:
-        """格式化借出期間顯示"""
-        if take_borrow_date == "00000000":
+        """格式化取借日顯示"""
+        if take_borrow_date == "0000000":
             return "不限制"
 
         if self._validate_take_borrow_date(take_borrow_date):
-            return f"{take_borrow_date[:4]}/{take_borrow_date[4:6]}/{take_borrow_date[6:8]}"
+            return take_borrow_date  # 直接顯示7位數字
         else:
             return take_borrow_date
 
     def generate_response_file(self, request_data: Dict[str, Any]) -> Optional[str]:
         try:
             # 取得TDCC命名參數
-            participant_code = request_data.get("brk_cod", "9800")
+            participant_code = request_data.get("brk_cod", "1480")
             transaction_code = "374"
             option1 = request_data.get("option1", "1")
             # FPC374檔名格式：參加人_交易代號_日期_option1_序號
@@ -175,7 +163,7 @@ class FPC374Handler(BaseHandler):
         """生成錯誤XML檔案"""
         try:
             # 取得TDCC命名參數
-            participant_code = request_data.get("brk_cod", "9800")
+            participant_code = request_data.get("brk_cod", "1480")
             transaction_code = "374"
             option1 = request_data.get("option1", "1")
             # FPC374檔名格式：參加人_交易代號_日期_option1_序號

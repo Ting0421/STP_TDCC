@@ -20,24 +20,21 @@ fields_config:
     - "autoftpfun"     # 業務訊息代碼 (182F_FTP)
     - "TxCod"         # 交易代號 (182)
     - "BrkCod"        # 參加人代號
-    - "BrokerNoLen"   # 證商代號長度(16進制)
-    - "BrokerNo"      # 證商代號
-    - "StockNoLen"    # 證券代號長度(16進制)
-    - "StockNo"       # 證券代號 (999999表全部)
+    - "BrokerNoLen"   # 證商代號長度(16進制，02~04)
+    - "BrokerNo"      # 證商代號 (經紀商：2~4位，自營商：4位)
     - "Option1Len"    # 選項1長度(16進制)
     - "Option1"       # 市場別(0=集中市場,1=櫃檯市場)
-    - "FileNo"        # 檔案序號
+    - "FileNo"        # 檔案序號 (長度6位，若不使用則忽略)
 
   # FPC182特定的預設值覆蓋
   default_overrides:
     TxCod: "182"
     autoftpfun: "182F_FTP"
-    BrokerNoLen: "04"    # 預設4位
-    BrokerNo: "0001"
-    StockNoLen: "06"
-    StockNo: "999999"    # 預設查詢全部
+    BrokerNoLen: "04"    # 預設4位 (範圍02~04)
+    BrokerNo: "0001"     # 經紀商：2~4位，自營商：4位
     Option1Len: "01"
     Option1: "0"         # 預設集中市場
+    FileNo: "000001"     # 預設6位序號
 
   # FPC182特定的驗證規則
   validation_overrides:
@@ -75,11 +72,9 @@ test_templates:
           <BrkCod>1480</BrkCod>
           <BrokerNoLen>04</BrokerNoLen>
           <BrokerNo>0001</BrokerNo>
-          <StockNoLen>06</StockNoLen>
-          <StockNo>999999</StockNo>
           <Option1Len>01</Option1Len>
           <Option1>0</Option1>
-          <FileNo>000000001</FileNo>
+          <FileNo>000001</FileNo>
       </BlueStar>
     expected_result:
       option1: "0"
@@ -95,11 +90,9 @@ test_templates:
           <BrkCod>1480</BrkCod>
           <BrokerNoLen>04</BrokerNoLen>
           <BrokerNo>0001</BrokerNo>
-          <StockNoLen>06</StockNoLen>
-          <StockNo>999999</StockNo>
           <Option1Len>01</Option1Len>
           <Option1>1</Option1>
-          <FileNo>000000001</FileNo>
+          <FileNo>000001</FileNo>
       </BlueStar>
     expected_result:
       option1: "1"
