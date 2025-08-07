@@ -1,0 +1,527 @@
+# TDCC Upload 功能通用欄位定義
+# 定義要求檔案功能的XML欄位及其解析規則
+# 版本: 1.0
+
+# Upload功能XML結構定義
+xml_structure:
+  # Root級別的BlueStar標籤屬性 (Upload功能專用)
+  bluestar_attributes:
+    msg_name: ""  # 直接使用功能代碼，如 "140"
+    xmlns: "http://www.cedar.com.tw/bluestar/"
+    rq_uid: ""  # 通用唯一識別碼，由請求端提供
+
+# Upload功能回覆訊息格式
+response_templates:
+  # 成功回覆格式
+  success:
+    template: |
+      <BlueStar MsgName="{msg_name}" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="{rq_uid}" Status="0">
+        <FMH>00</FMH>
+        <PTION>00</PTION>
+        <devicecode>A1</devicecode>
+        <TxnStatus>0</TxnStatus>
+        <Filler>{filler}</Filler>
+        <Date>{date}</Date>
+        <Time>{time}</Time>
+        <ExeBrkCod>{exe_brk_cod}</ExeBrkCod>
+        <TxnSeqNo>{txn_seq_no}</TxnSeqNo>
+        <TxCod>{tx_cod}</TxCod>
+        <StkCod>000001</StkCod>
+        <OpMsg>Success</OpMsg>
+      </BlueStar>
+    fields:
+      FMH: "00"
+      PTION: "00" 
+      devicecode: "A1"
+      TxnStatus: "0"
+      StkCod: "000001"
+      OpMsg: "Success"
+  
+  # 失敗回覆格式
+  failure:
+    template: |
+      <BlueStar MsgName="{msg_name}" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="{rq_uid}" Status="1">
+        <FMH>00</FMH>
+        <PTION>00</PTION>
+        <devicecode>A1</devicecode>
+        <TxnStatus>1</TxnStatus>
+        <Filler>{filler}</Filler>
+        <Date>{date}</Date>
+        <Time>{time}</Time>
+        <ERRORMSG>{error_message}</ERRORMSG>
+      </BlueStar>
+    fields:
+      FMH: "00"
+      PTION: "00"
+      devicecode: "A1"
+      TxnStatus: "1"
+
+# 所有可能的欄位定義 (基於 upload.md 訊息欄位一覽表)
+field_definitions:
+  # 通用欄位
+  common:
+    TxCod:
+      tag_variants: ["TxCod", "TX_COD", "tx_cod"]
+      type: "string"
+      description: "交易代號"
+      required: true
+      validation_pattern: "^[0-9A-Za-z]{3}$"
+      
+    BrkCod:
+      tag_variants: ["BrkCod", "BRK_COD", "brk_cod"]
+      type: "string"
+      description: "連線參加人代號"
+      required: true
+      validation_pattern: "^[0-9]{4}$"
+      
+    ExeBrkCod:
+      tag_variants: ["ExeBrkCod", "EXE_BRK_COD", "exe_brk_cod"]
+      type: "string"
+      description: "操作參加人代號"
+      required: true
+      validation_pattern: "^[0-9]{4}$"
+      
+    AccountNoLen:
+      tag_variants: ["AccountNoLen", "ACCOUNT_NO_LEN", "account_no_len"]
+      type: "string"
+      description: "帳號長度(16進制)"
+      default: "0B"
+      
+    AccountNo:
+      tag_variants: ["AccountNo", "ACCOUNT_NO", "account_no"]
+      type: "string"
+      description: "帳號"
+      validation_pattern: "^[0-9A-Za-z]{11}$"
+      
+    OutAccountNo:
+      tag_variants: ["OutAccountNo", "OUT_ACCOUNT_NO", "out_account_no"]
+      type: "string"
+      description: "匯出帳號"
+      validation_pattern: "^[0-9A-Za-z]{11}$"
+      
+    InAccountNo:
+      tag_variants: ["InAccountNo", "IN_ACCOUNT_NO", "in_account_no"]
+      type: "string"
+      description: "匯入帳號"
+      validation_pattern: "^[0-9A-Za-z]{11}$"
+      
+    StockNo:
+      tag_variants: ["StockNo", "STOCK_NO", "stock_no"]
+      type: "string"
+      description: "證券代號"
+      validation_pattern: "^[0-9]{6}$"
+      
+    Type:
+      tag_variants: ["Type", "TYPE", "type"]
+      type: "string"
+      description: "類別"
+      validation_pattern: "^[0-9]$"
+      
+    BankingNo:
+      tag_variants: ["BankingNo", "BANKING_NO", "banking_no"]
+      type: "string"
+      description: "授信機構別"
+      validation_pattern: "^[0-9]$"
+      
+    BankingAccountNo:
+      tag_variants: ["BankingAccountNo", "BANKING_ACCOUNT_NO", "banking_account_no"]
+      type: "string"
+      description: "授信機構帳號"
+      
+    YesNo:
+      tag_variants: ["YesNo", "YES_NO", "yes_no"]
+      type: "string"
+      description: "是/否"
+      validation_pattern: "^[YN]$"
+      
+    StkShr:
+      tag_variants: ["StkShr", "STK_SHR", "stk_shr"]
+      type: "string"
+      description: "數額"
+      validation_pattern: "^[0-9]+$"
+      
+    NameLen:
+      tag_variants: ["NameLen", "NAME_LEN", "name_len"]
+      type: "string"
+      description: "戶名長度(16進制)"
+      default: "C8"
+      
+    Name:
+      tag_variants: ["Name", "NAME", "name"]
+      type: "string"
+      description: "戶名"
+      max_length: 50
+      
+    Name2Len:
+      tag_variants: ["Name2Len", "NAME2_LEN", "name2_len"]
+      type: "string"
+      description: "戶名2長度(16進制)"
+      default: "C8"
+      
+    Name2:
+      tag_variants: ["Name2", "NAME2", "name2"]
+      type: "string"
+      description: "戶名2"
+      max_length: 50
+      
+    IdNoLen:
+      tag_variants: ["IdNoLen", "ID_NO_LEN", "id_no_len"]
+      type: "string"
+      description: "身份證字號長度(16進制)"
+      default: "0A"
+      
+    IdNo:
+      tag_variants: ["IdNo", "ID_NO", "id_no"]
+      type: "string"
+      description: "身份證字號"
+      validation_pattern: "^[A-Z][0-9]{9}$"
+      
+    RepNo:
+      tag_variants: ["RepNo", "REP_NO", "rep_no"]
+      type: "string"
+      description: "重號序號"
+      
+    BusNoLen:
+      tag_variants: ["BusNoLen", "BUS_NO_LEN", "bus_no_len"]
+      type: "string"
+      description: "營利事業統一編號長度(16進制)"
+      default: "08"
+      
+    BusNo:
+      tag_variants: ["BusNo", "BUS_NO", "bus_no"]
+      type: "string"
+      description: "營利事業統一編號"
+      validation_pattern: "^[0-9]{8}$"
+      
+    ActTypeLen:
+      tag_variants: ["ActTypeLen", "ACT_TYPE_LEN", "act_type_len"]
+      type: "string"
+      description: "戶別長度(16進制)"
+      default: "02"
+      
+    ActType:
+      tag_variants: ["ActType", "ACT_TYPE", "act_type"]
+      type: "string"
+      description: "戶別"
+      validation_pattern: "^[0-9]{2}$"
+      
+    BirthdayLen:
+      tag_variants: ["BirthdayLen", "BIRTHDAY_LEN", "birthday_len"]
+      type: "string"
+      description: "出生日期長度(16進制)"
+      default: "08"
+      
+    Birthday:
+      tag_variants: ["Birthday", "BIRTHDAY", "birthday"]
+      type: "string"
+      description: "出生日期"
+      validation_pattern: "^[01][0-9]{7}$"
+      
+    TelNoLen:
+      tag_variants: ["TelNoLen", "TEL_NO_LEN", "tel_no_len"]
+      type: "string"
+      description: "電話號碼長度(16進制)"
+      default: "14"
+      
+    TelNo:
+      tag_variants: ["TelNo", "TEL_NO", "tel_no"]
+      type: "string"
+      description: "電話號碼"
+      max_length: 20
+      
+    TelNo2Len:
+      tag_variants: ["TelNo2Len", "TEL_NO2_LEN", "tel_no2_len"]
+      type: "string"
+      description: "電話號碼2長度(16進制)"
+      default: "14"
+      
+    TelNo2:
+      tag_variants: ["TelNo2", "TEL_NO2", "tel_no2"]
+      type: "string"
+      description: "電話號碼2"
+      max_length: 20
+      
+    RegAddrLen:
+      tag_variants: ["RegAddrLen", "REG_ADDR_LEN", "reg_addr_len"]
+      type: "string"
+      description: "戶籍地址長度(16進制)"
+      default: "9C"
+      
+    RegAddr:
+      tag_variants: ["RegAddr", "REG_ADDR", "reg_addr"]
+      type: "string"
+      description: "戶籍地址"
+      max_length: 39
+      
+    MailAddrLen:
+      tag_variants: ["MailAddrLen", "MAIL_ADDR_LEN", "mail_addr_len"]
+      type: "string"
+      description: "通訊地址長度(16進制)"
+      default: "9C"
+      
+    MailAddr:
+      tag_variants: ["MailAddr", "MAIL_ADDR", "mail_addr"]
+      type: "string"
+      description: "通訊地址"
+      max_length: 39
+      
+    AgentLen:
+      tag_variants: ["AgentLen", "AGENT_LEN", "agent_len"]
+      type: "string"
+      description: "法定代理人長度(16進制)"
+      default: "24"
+      
+    Agent:
+      tag_variants: ["Agent", "AGENT", "agent"]
+      type: "string"
+      description: "法定代理人"
+      max_length: 9
+      
+    BankCodLen:
+      tag_variants: ["BankCodLen", "BANK_COD_LEN", "bank_cod_len"]
+      type: "string"
+      description: "證金代號長度(16進制)"
+      default: "04"
+      
+    BankCod:
+      tag_variants: ["BankCod", "BANK_COD", "bank_cod"]
+      type: "string"
+      description: "證金代號"
+      validation_pattern: "^[0-9]{4}$"
+      
+    ZoneLen:
+      tag_variants: ["ZoneLen", "ZONE_LEN", "zone_len"]
+      type: "string"
+      description: "郵遞區號長度(16進制)"
+      default: "03"
+      
+    Zone:
+      tag_variants: ["Zone", "ZONE", "zone"]
+      type: "string"
+      description: "郵遞區號"
+      validation_pattern: "^[0-9]{3}$"
+      
+    InqPwdLen:
+      tag_variants: ["InqPwdLen", "INQ_PWD_LEN", "inq_pwd_len"]
+      type: "string"
+      description: "查詢密碼長度(16進制)"
+      default: "04"
+      
+    InqPwd:
+      tag_variants: ["InqPwd", "INQ_PWD", "inq_pwd"]
+      type: "string"
+      description: "查詢密碼"
+      validation_pattern: "^[0-9]{4}$"
+      
+    BankActNoLen:
+      tag_variants: ["BankActNoLen", "BANK_ACT_NO_LEN", "bank_act_no_len"]
+      type: "string"
+      description: "款項帳號長度(16進制)"
+      default: "11"
+      
+    BankActNo:
+      tag_variants: ["BankActNo", "BANK_ACT_NO", "bank_act_no"]
+      type: "string"
+      description: "款項帳號"
+      max_length: 17
+      
+    TxnSeqNo:
+      tag_variants: ["TxnSeqNo", "TXN_SEQ_NO", "txn_seq_no"]
+      type: "string"
+      description: "交易序號"
+      
+    ChangeItem:
+      tag_variants: ["ChangeItem", "CHANGE_ITEM", "change_item"]
+      type: "string"
+      description: "變更項目代號"
+      
+    ApplyKind:
+      tag_variants: ["ApplyKind", "APPLY_KIND", "apply_kind"]
+      type: "string"
+      description: "申請方式"
+      
+    Rates:
+      tag_variants: ["Rates", "RATES", "rates"]
+      type: "string"
+      description: "費率"
+      
+    ChangeData:
+      tag_variants: ["ChangeData", "CHANGE_DATA", "change_data"]
+      type: "string"
+      description: "變更後資料"
+      
+    OperType:
+      tag_variants: ["OperType", "OPER_TYPE", "oper_type"]
+      type: "string"
+      description: "作業類別"
+      
+    CINoLen:
+      tag_variants: ["CINoLen", "CI_NO_LEN", "ci_no_len"]
+      type: "string"
+      description: "投信投顧代號長度(16進制)"
+      default: "08"
+      
+    CINo:
+      tag_variants: ["CINo", "CI_NO", "ci_no"]
+      type: "string"
+      description: "投信投顧代號"
+      validation_pattern: "^[0-9A-Za-z]{8}$"
+      
+    eMailLen:
+      tag_variants: ["eMailLen", "EMAIL_LEN", "email_len"]
+      type: "string"
+      description: "電子郵件信箱長度(16進制)"
+      default: "3C"
+      
+    eMail:
+      tag_variants: ["eMail", "EMAIL", "email"]
+      type: "string"
+      description: "電子郵件信箱"
+      validation_pattern: "^[\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}$"
+      max_length: 60
+      
+    MobilePhoneLen:
+      tag_variants: ["MobilePhoneLen", "MOBILE_PHONE_LEN", "mobile_phone_len"]
+      type: "string"
+      description: "行動電話長度(16進制)"
+      default: "0A"
+      
+    MobilePhone:
+      tag_variants: ["MobilePhone", "MOBILE_PHONE", "mobile_phone"]
+      type: "string"
+      description: "行動電話"
+      validation_pattern: "^09[0-9]{8}$"
+      
+    ActNo:
+      tag_variants: ["ActNo", "ACT_NO", "act_no"]
+      type: "string"
+      description: "非集保戶帳號"
+      
+    FuturesAct:
+      tag_variants: ["FuturesAct", "FUTURES_ACT", "futures_act"]
+      type: "string"
+      description: "期貨交易人帳號"
+      
+    RqUid:
+      tag_variants: ["RqUid", "RQ_UID", "rq_uid"]
+      type: "string"
+      description: "查詢交易之識別碼"
+      
+    BrokerNo:
+      tag_variants: ["BrokerNo", "BROKER_NO", "broker_no"]
+      type: "string"
+      description: "證商代號"
+      
+    TxnType:
+      tag_variants: ["TxnType", "TXN_TYPE", "txn_type"]
+      type: "string"
+      description: "交易類別"
+      
+    BalanceType:
+      tag_variants: ["BalanceType", "BALANCE_TYPE", "balance_type"]
+      type: "string"
+      description: "餘額類型"
+      
+    ConfirmStatus:
+      tag_variants: ["ConfirmStatus", "CONFIRM_STATUS", "confirm_status"]
+      type: "string"
+      description: "確認狀況"
+      
+    Reason:
+      tag_variants: ["Reason", "REASON", "reason"]
+      type: "string"
+      description: "原因"
+      
+    MatchDate:
+      tag_variants: ["MatchDate", "MATCH_DATE", "match_date"]
+      type: "string"
+      description: "交易日期"
+      validation_pattern: "^[0-9]{8}$"
+      
+    RemittanceDate:
+      tag_variants: ["RemittanceDate", "REMITTANCE_DATE", "remittance_date"]
+      type: "string"
+      description: "交割日期"
+      validation_pattern: "^[0-9]{8}$"
+      
+    TransactionDate:
+      tag_variants: ["TransactionDate", "TRANSACTION_DATE", "transaction_date"]
+      type: "string"
+      description: "成交日期"
+      validation_pattern: "^[0-9]{8}$"
+      
+    OriginalDate:
+      tag_variants: ["OriginalDate", "ORIGINAL_DATE", "original_date"]
+      type: "string"
+      description: "原交易日期"
+      validation_pattern: "^[0-9]{8}$"
+      
+    RecordNo:
+      tag_variants: ["RecordNo", "RECORD_NO", "record_no"]
+      type: "string"
+      description: "單據編號"
+      
+    CustodianNo:
+      tag_variants: ["CustodianNo", "CUSTODIAN_NO", "custodian_no"]
+      type: "string"
+      description: "保管機構代號"
+      
+    SenderNo:
+      tag_variants: ["SenderNo", "SENDER_NO", "sender_no"]
+      type: "string"
+      description: "傳送資料參加人代號"
+      
+    CleanSenderNo:
+      tag_variants: ["CleanSenderNo", "CLEAN_SENDER_NO", "clean_sender_no"]
+      type: "string"
+      description: "清除資料參加人代號"
+      
+    ActSerNo:
+      tag_variants: ["ActSerNo", "ACT_SER_NO", "act_ser_no"]
+      type: "string"
+      description: "帳號流水號"
+      validation_pattern: "^[0-9A-Za-z]{7}$"
+      
+    ManagerNo:
+      tag_variants: ["ManagerNo", "MANAGER_NO", "manager_no"]
+      type: "string"
+      description: "管理者編號"
+      
+    # STP140 專用欄位
+    ePassBookLen:
+      tag_variants: ["ePassBookLen", "E_PASS_BOOK_LEN", "e_pass_book_len"]
+      type: "string"
+      description: "開立手機存摺長度(16進制)"
+      default: "01"
+      
+    ePassBook:
+      tag_variants: ["ePassBook", "E_PASS_BOOK", "e_pass_book"]
+      type: "string"
+      description: "開立手機存摺"
+      validation_pattern: "^[YN]$"
+      required_validation: true
+
+# XML解析的通用規則
+parsing_rules:
+  # 搜尋路徑優先順序
+  search_paths:
+    - ".//{field_name}"
+    - "./{field_name}"
+  
+  # 編碼設定
+  encoding: "utf-8"
+  
+  # 命名空間設定
+  namespaces:
+    bluestar: "http://www.cedar.com.tw/bluestar/"
+
+# 通用驗證規則
+validation_rules:
+  # 條件性驗證：當 ePassBook 為 Y 時的必要欄位
+  conditional_validations:
+    ePassBook_Y:
+      condition: "ePassBook == 'Y'"
+      required_fields: ["MobilePhone", "eMail"]
+      validation_rules:
+        MobilePhone: "^09[0-9]{8}$"
+        eMail: "^[\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}$"

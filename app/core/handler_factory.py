@@ -1,4 +1,4 @@
-from typing import Dict, Type
+from typing import Dict, Type, Union
 
 from loguru import logger
 
@@ -16,8 +16,14 @@ from app.handlers.fpcK17_handler import FPCK17Handler
 from app.handlers.fpcB98_handler import FPCB98Handler
 from app.handlers.fpcA68_handler import FPCA68Handler
 
+# Upload功能處理器
+from app.handlers.upload.base_upload_handler import BaseUploadHandler
+from app.handlers.upload.stp140_handler import STP140Handler
+from app.handlers.upload.stp146_handler import STP146Handler
+
 
 class HandlerFactory:
+    # 取得檔案功能處理器 (原有功能)
     _handlers: Dict[str, Type[BaseHandler]] = {
         "165F_FTP": FPC165Handler,
         "167F_FTP": FPC167Handler,
@@ -32,25 +38,49 @@ class HandlerFactory:
         "B98F_FTP": FPCB98Handler,
         "A68F_FTP": FPCA68Handler,
     }
+    
+    # 要求檔案功能處理器 (Upload功能)
+    _upload_handlers: Dict[str, Type[BaseUploadHandler]] = {
+        "140": STP140Handler,
+        "146": STP146Handler,
+    }
 
     @classmethod
-    def get_handler(cls, autoftpfun: str) -> BaseHandler:
-        """根據業務訊息代碼取得對應的處理器"""
-        handler_class = cls._handlers.get(autoftpfun)
+    def get_handler(cls, function_code: str) -> Union[BaseHandler, BaseUploadHandler]:
+        """根據功能代碼取得對應的處理器"""
+        # 先檢查是否為Upload功能 (純數字格式)
+        if function_code.isdigit():
+            handler_class = cls._upload_handlers.get(function_code)
+            if handler_class:
+                logger.info(f"取得Upload處理器: {function_code}")
+                return handler_class()
+        
+        # 檢查是否為取得檔案功能 (xxxF_FTP格式)
+        handler_class = cls._handlers.get(function_code)
+        if handler_class:
+            logger.info(f"取得FPC處理器: {function_code}")
+            return handler_class()
 
-        if not handler_class:
-            logger.error(f"不支援的業務訊息代碼: {autoftpfun}")
-            raise ValueError(f"不支援的業務訊息代碼: {autoftpfun}")
-
-        return handler_class()
+        logger.error(f"不支援的功能代碼: {function_code}")
+        raise ValueError(f"不支援的功能代碼: {function_code}")
 
     @classmethod
-    def register_handler(cls, autoftpfun: str, handler_class: Type[BaseHandler]):
-        """註冊新的處理器"""
-        cls._handlers[autoftpfun] = handler_class
-        logger.info(f"註冊處理器: {autoftpfun} -> {handler_class.__name__}")
+    def register_handler(cls, function_code: str, handler_class: Type[BaseHandler]):
+        """註冊新的取得檔案處理器"""
+        cls._handlers[function_code] = handler_class
+        logger.info(f"註冊取得檔案處理器: {function_code} -> {handler_class.__name__}")
+    
+    @classmethod
+    def register_upload_handler(cls, function_code: str, handler_class: Type[BaseUploadHandler]):
+        """註冊新的要求檔案處理器"""
+        cls._upload_handlers[function_code] = handler_class
+        logger.info(f"註冊要求檔案處理器: {function_code} -> {handler_class.__name__}")
 
     @classmethod
-    def get_supported_functions(cls) -> list:
-        """取得所有支援的業務訊息代碼"""
-        return list(cls._handlers.keys())
+    def get_supported_functions(cls) -> dict:
+        """取得所有支援的功能代碼"""
+        return {
+            "download_functions": list(cls._handlers.keys()),
+            "upload_functions": list(cls._upload_handlers.keys()),
+            "all_functions": list(cls._handlers.keys()) + list(cls._upload_handlers.keys())
+        }

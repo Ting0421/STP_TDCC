@@ -28,7 +28,7 @@ API To User。
 ```xml
 <BlueStar MsgName="{作業代碼}"
           xmlns="http://www.cedar.com.tw/bluestar/"
-          RqUid="{UID}"
+          RqUid="{UUID}"
           Status="{Status}">
 
     <FMH>XX</FMH>
@@ -70,7 +70,7 @@ API To User。
 ```xml
 <BlueStar MsgName="{作業代碼}"
           xmlns="http://www.cedar.com.tw/bluestar/"
-          RqUid="{UID}"
+          RqUid="{UUID}"
           Status="{Status}">
     <FMH>XX</FMH>
     <PTION>XX</PTION>
@@ -87,14 +87,14 @@ API To User。
 
 - ERRORMSG: 錯誤訊息，長度 40 位。
 
-### 交易訊息回覆-檢核失敗
+### 訊息回覆-檢核失敗
 
 API To User。
 
 ```xml
 <BlueStar MsgName="{作業代碼}"
           xmlns="http://www.cedar.com.tw/bluestar/"
-          RqUid="{UID}"
+          RqUid="{UUID}"
           Status="{Status}">
     <Serverity>Error</Serverity>
     <StatusCode>XXXXX</StatusCode>

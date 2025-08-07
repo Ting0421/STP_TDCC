@@ -12,6 +12,13 @@ class BlueStarHeader(BaseModel):
     app: str = Field(default="XML")
 
 
+class BlueStarUploadHeader(BaseModel):
+    """Upload功能專用的Header"""
+    msg_name: str = Field(description="功能代碼 (如: 140)")
+    xmlns: str = Field(default="http://www.cedar.com.tw/bluestar/")
+    rq_uid: str = Field(description="通用唯一識別碼 (UUID)")
+
+
 class BaseFPCRequest(BaseModel):
     header: BlueStarHeader
     autoftpfun: str = Field(description="業務訊息代碼")
@@ -129,6 +136,71 @@ class FPCB98Request(BaseFPCRequest):
 class FPCA68Request(BaseFPCRequest):
     option1_len: str = Field(default="01", description="查詢類別長度(16進制)")
     option1: str = Field(default="1", description="查詢類別: 1=以帳號列印全部資料, 3=列印興櫃股票全部資料")
+
+
+# Upload功能的基礎請求模型
+class BaseUploadRequest(BaseModel):
+    """Upload功能的基礎請求模型"""
+    header: BlueStarUploadHeader
+    tx_cod: str = Field(description="交易代號")
+    brk_cod: str = Field(description="連線參加人代號")
+    exe_brk_cod: str = Field(description="操作參加人代號")
+
+
+class STP140Request(BaseUploadRequest):
+    """STP140 開戶基本資料建檔請求"""
+    account_no_len: str = Field(default="0B", description="帳號長度(16進制)")
+    account_no: str = Field(description="帳號")
+    name_len: str = Field(default="C8", description="戶名長度(16進制)")
+    name: str = Field(description="戶名")
+    name2_len: str = Field(default="C8", description="戶名2長度(16進制)")
+    name2: str = Field(description="戶名2")
+    id_no_len: str = Field(default="0A", description="身份證字號長度(16進制)")
+    id_no: str = Field(description="身份證字號")
+    bus_no_len: str = Field(default="08", description="營利事業統一編號長度(16進制)")
+    bus_no: str = Field(description="營利事業統一編號")
+    act_type_len: str = Field(default="02", description="戶別長度(16進制)")
+    act_type: str = Field(description="戶別")
+    birthday_len: str = Field(default="08", description="出生日期長度(16進制)")
+    birthday: str = Field(description="出生日期")
+    tel_no_len: str = Field(default="14", description="電話號碼長度(16進制)")
+    tel_no: str = Field(description="電話號碼")
+    tel_no2_len: str = Field(default="14", description="電話號碼2長度(16進制)")
+    tel_no2: str = Field(description="電話號碼2")
+    reg_addr_len: str = Field(default="9C", description="戶籍地址長度(16進制)")
+    reg_addr: str = Field(description="戶籍地址")
+    mail_addr_len: str = Field(default="9C", description="通訊地址長度(16進制)")
+    mail_addr: str = Field(description="通訊地址")
+    zone_len: str = Field(default="03", description="郵遞區號長度(16進制)")
+    zone: str = Field(description="郵遞區號")
+    agent_len: str = Field(default="24", description="法定代理人長度(16進制)")
+    agent: str = Field(description="法定代理人")
+    bank_cod_len: str = Field(default="04", description="證金代號長度(16進制)")
+    bank_cod: str = Field(description="證金代號")
+    inq_pwd_len: str = Field(default="04", description="查詢密碼長度(16進制)")
+    inq_pwd: str = Field(description="查詢密碼")
+    bank_act_no_len: str = Field(default="11", description="款項帳號長度(16進制)")
+    bank_act_no: str = Field(description="款項帳號")
+    ci_no_len: str = Field(default="08", description="投信投顧代號長度(16進制)")
+    ci_no: str = Field(description="投信投顧代號")
+    mobile_phone_len: str = Field(default="0A", description="手機號碼長度(16進制)")
+    mobile_phone: str = Field(description="手機號碼")
+    e_mail_len: str = Field(default="3C", description="電子信箱長度(16進制)")
+    e_mail: str = Field(description="電子信箱")
+    e_pass_book_len: str = Field(default="01", description="開立手機存摺長度(16進制)")
+    e_pass_book: str = Field(description="開立手機存摺")
+
+
+class STP146Request(BaseUploadRequest):
+    """STP146 開戶基本資料變更請求"""
+    account_no_len: str = Field(default="0B", description="帳號長度(16進制)")
+    account_no: str = Field(description="帳號")
+    change_item_len: str = Field(default="02", description="變更項目代號長度(16進制)")
+    change_item: str = Field(description="變更項目代號")
+    change_data_len: str = Field(default="C8", description="變更後資料長度(16進制)")
+    change_data: str = Field(description="變更後資料")
+    change_data2_len: str = Field(default="C8", description="變更後資料2長度(16進制)")
+    change_data2: str = Field(description="變更後資料2")
 
 
 class APIResponse(BaseModel):

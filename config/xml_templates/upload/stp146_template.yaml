@@ -1,0 +1,195 @@
+# STP146 開戶基本資料變更功能模板
+# 繼承 upload_common_fields.yaml 的通用欄位定義
+
+extends: "./upload_common_fields.yaml"
+
+# STP146 專用欄位配置
+fields_config:
+  # 必要欄位 (基於 stp146.md 的需求)
+  required_fields:
+    - "TxCod"
+    - "BrkCod" 
+    - "ExeBrkCod"
+    - "AccountNo"
+    - "ChangeItem"
+    - "ChangeData"
+  
+  # 預設值覆蓋 (針對 STP146 的特定需求)
+  default_overrides:
+    TxCod: "146"
+    AccountNoLen: "0B"
+    ChangeItemLen: "02"
+    ChangeDataLen: "C8"
+    ChangeData2Len: "C8"
+
+  # 驗證規則覆蓋
+  validation_overrides:
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "AccountNo", "ChangeItem", "ChangeData"]
+    conditional_validations:
+      change_item_validation:
+        condition: "ChangeItem in ['03', '04', '05', '06', '07', '08', '09', '10', '13', '14', '15', '16', '17', '18']"
+        description: "變更項目代號驗證"
+
+# 回覆訊息生成設定
+response_generation:
+  messages:
+    success:
+      default: "開戶基本資料變更處理成功"
+      processed: "資料變更已成功處理並記錄"
+    error: "開戶基本資料變更處理失敗: {error_message}"
+
+# STP146 特定的業務邏輯設定
+business_logic:
+  description: "開戶基本資料變更"
+  validation_mode: "conditional"  # 支援條件性驗證
+  
+  # 特殊驗證規則
+  special_validations:
+    - field: "TxCod"
+      type: "regex"
+      pattern: "^146$"
+      description: "交易代號必須是146"
+    
+    - field: "BrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "連線參加人代號格式"
+    
+    - field: "ExeBrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "操作參加人代號格式"
+    
+    - field: "AccountNo"
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{11}$"
+      description: "帳號格式驗證"
+    
+    - field: "ChangeItem"
+      type: "enum"
+      values: ["03", "04", "05", "06", "07", "08", "09", "10", "13", "14", "15", "16", "17", "18"]
+      description: "變更項目代號必須在允許的範圍內"
+
+  # 變更項目專用驗證規則
+  change_item_validations:
+    "04":  # 出生日期
+      description: "出生日期格式：第一碼民國前後註記(1:民國前 0:民國)，第二-八碼民國年出生日期"
+      validation: "^[01][0-9]{7}$"
+      
+    "05":  # 電話號碼1
+      description: "電話號碼1為半形字元"
+      validation: "^[0-9-()]{1,14}$"
+      
+    "06":  # 戶名
+      description: "戶名最長50字，全形字(UTF-8碼)"
+      max_length: 50
+      encoding: "UTF-8"
+      
+    "07":  # 戶籍地址
+      description: "戶籍地址最長39字，全形字(UTF-8碼)"
+      max_length: 39
+      encoding: "UTF-8"
+      
+    "08":  # 通訊地址
+      description: "通訊地址最長39字，全形字(UTF-8碼)"
+      max_length: 39
+      encoding: "UTF-8"
+      
+    "09":  # 電話號碼2
+      description: "電話號碼2為半形字元"
+      validation: "^[0-9-()]{1,14}$"
+      
+    "10":  # 法定代理人
+      description: "法定代理人最長9字，全形字(UTF-8碼)"
+      max_length: 9
+      encoding: "UTF-8"
+      
+    "13":  # 證金代號
+      description: "證金代號格式驗證"
+      validation: "^[0-9]{4}$"
+      
+    "14":  # 通訊郵遞區號
+      description: "通訊郵遞區號格式驗證"
+      validation: "^[0-9]{3,5}$"
+      
+    "15":  # 查詢密碼
+      description: "查詢密碼格式驗證"
+      validation: "^[0-9A-Za-z]{1,10}$"
+      
+    "16":  # 款項帳號
+      description: "款項帳號格式驗證"
+      validation: "^[0-9A-Za-z-]{1,20}$"
+      
+    "17":  # 手機號碼
+      description: "手機號碼格式：09xxxxxxxx"
+      validation: "^09[0-9]{8}$"
+      
+    "18":  # 電子信箱
+      description: "電子信箱格式驗證"
+      validation: "^[\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}$"
+
+  # 條件性業務規則
+  conditional_rules:
+    name_change_requirements:
+      trigger: "ChangeItem == '06'"
+      description: "戶名變更時的特殊規則"
+      requirements:
+        - field: "ChangeData"
+          rule: "戶名必須輸入"
+          validation: ".+"
+        - field: "ChangeData2"
+          rule: "戶名2可選擇性輸入"
+          optional: true
+
+# 測試模板 (用於開發測試)
+test_templates:
+  basic_change_test:
+    description: "基本資料變更測試"
+    xml_template: |
+      <BlueStar MsgName="146" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-146-1">
+          <TxCod>146</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14801234567</AccountNo>
+          <ChangeItemLen>02</ChangeItemLen>
+          <ChangeItem>05</ChangeItem>
+          <ChangeDataLen>C8</ChangeDataLen>
+          <ChangeData>02-12345678</ChangeData>
+          <ChangeData2Len>C8</ChangeData2Len>
+          <ChangeData2></ChangeData2>
+      </BlueStar>
+  
+  name_change_test:
+    description: "戶名變更測試"
+    xml_template: |
+      <BlueStar MsgName="146" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-146-2">
+          <TxCod>146</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14801234567</AccountNo>
+          <ChangeItemLen>02</ChangeItemLen>
+          <ChangeItem>06</ChangeItem>
+          <ChangeDataLen>C8</ChangeDataLen>
+          <ChangeData>新戶名</ChangeData>
+          <ChangeData2Len>C8</ChangeData2Len>
+          <ChangeData2>新戶名2</ChangeData2>
+      </BlueStar>
+  
+  mobile_change_test:
+    description: "手機號碼變更測試"
+    xml_template: |
+      <BlueStar MsgName="146" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-146-3">
+          <TxCod>146</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14801234567</AccountNo>
+          <ChangeItemLen>02</ChangeItemLen>
+          <ChangeItem>17</ChangeItem>
+          <ChangeDataLen>C8</ChangeDataLen>
+          <ChangeData>0987654321</ChangeData>
+          <ChangeData2Len>C8</ChangeData2Len>
+          <ChangeData2></ChangeData2>
+      </BlueStar>

@@ -5,7 +5,7 @@ User To API。
 ```xml
 <BlueStar MsgName="B00"
           xmlns="http://www.cedar.com.tw/bluestar/"
-          RqUid="{UID}">
+          RqUid="{UUID}">
     <TxCod>交易代號</TxCod> #交易代號，此交易為 B00
     <BrkCod>連線參加人代號</BrkCod> #連線參加人代號(總公司)
     <ExeBrkCod>操作參加人代號</ExeBrkCod> #操作參加人代號

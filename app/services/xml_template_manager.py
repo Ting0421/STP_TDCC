@@ -9,7 +9,7 @@ from lxml import etree
 class XMLTemplateManager:
     """通用XML模板管理器，支援模板繼承"""
 
-    def __init__(self, templates_dir: str = "./config/xml_templates"):
+    def __init__(self, templates_dir: str = "./config/xml_templates/download"):
         self.templates_dir = templates_dir
         self.templates_cache = {}
         self.common_fields = None
@@ -165,16 +165,22 @@ class XMLTemplateManager:
     def _parse_section(self, root, mappings: Dict[str, List[str]], section_name: str = None) -> Dict[str, Any]:
         """解析XML的特定區段或通用欄位"""
         result = {}
+        
+        # 定義命名空間映射
+        namespace = {'ns': 'http://www.cedar.com.tw/bluestar/'}
 
         for field_name, tag_variants in mappings.items():
             field_value = None
 
             # 如果指定了section，則先在section中搜尋
             if section_name:
-                section_element = root.find(f".//{section_name}")
+                section_element = root.find(f".//ns:{section_name}", namespace)
                 if section_element is not None:
                     for tag_name in tag_variants:
-                        element = section_element.find(f".//{tag_name}")
+                        # 嘗試帶命名空間和不帶命名空間的搜尋
+                        element = section_element.find(f".//ns:{tag_name}", namespace)
+                        if element is None:
+                            element = section_element.find(f".//{tag_name}")
                         if element is not None and element.text:
                             field_value = element.text.strip()
                             break
@@ -182,13 +188,17 @@ class XMLTemplateManager:
             # 如果在section中找不到或沒有指定section，則在整個文件中搜尋
             if not field_value:
                 for tag_name in tag_variants:
-                    element = root.find(f".//{tag_name}")
+                    # 嘗試帶命名空間的搜尋
+                    element = root.find(f".//ns:{tag_name}", namespace)
+                    if element is None:
+                        # 嘗試不帶命名空間的搜尋
+                        element = root.find(f".//{tag_name}")
                     if element is not None and element.text:
                         field_value = element.text.strip()
                         break
 
-            if field_value:
-                result[field_name] = field_value
+            # 總是加入欄位，即使為空值 - 讓後續驗證決定是否有效
+            result[field_name] = field_value if field_value is not None else ""
 
         return result
 

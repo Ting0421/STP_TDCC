@@ -1,0 +1,142 @@
+# STP140 開戶基本資料建檔功能模板
+# 繼承 upload_common_fields.yaml 的通用欄位定義
+
+extends: "./upload_common_fields.yaml"
+
+# STP140 專用欄位配置
+fields_config:
+  # 必要欄位 (基於 stp140.md 的需求)
+  required_fields:
+    - "TxCod"
+    - "BrkCod" 
+    - "ExeBrkCod"
+    - "AccountNo"
+    - "Name"
+    - "IdNo"
+  
+  # 預設值覆蓋 (針對 STP140 的特定需求)
+  default_overrides:
+    TxCod: "140"
+    AccountNoLen: "0B"
+    NameLen: "C8"
+    Name2Len: "C8"
+    IdNoLen: "0A"
+    BusNoLen: "08"
+    ActTypeLen: "02"
+    BirthdayLen: "08"
+    TelNoLen: "14"
+    TelNo2Len: "14"
+    RegAddrLen: "9C"
+    MailAddrLen: "9C"
+    ZoneLen: "03"
+    AgentLen: "24"
+    BankCodLen: "04"
+    InqPwdLen: "04"
+    BankActNoLen: "11"
+    CINoLen: "08"
+    MobilePhoneLen: "0A"
+    eMailLen: "3C"
+    ePassBookLen: "01"
+
+  # 驗證規則覆蓋
+  validation_overrides:
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "AccountNo", "Name", "IdNo"]
+    conditional_validations:
+      ePassBook_Y:
+        condition: "ePassBook == 'Y'"
+        required_fields: ["MobilePhone", "eMail"]
+        validation_rules:
+          MobilePhone: "^09[0-9]{8}$"
+          eMail: "^[\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}$"
+
+# 回覆訊息生成設定
+response_generation:
+  messages:
+    success:
+      default: "開戶基本資料建檔處理成功"
+      processed: "開戶資料已成功處理並記錄"
+    error: "開戶基本資料建檔處理失敗: {error_message}"
+
+# STP140 特定的業務邏輯設定
+business_logic:
+  description: "開戶基本資料建檔"
+  validation_mode: "conditional"  # 支援條件性驗證
+  
+  # 特殊驗證規則
+  special_validations:
+    - field: "ePassBook"
+      type: "enum"
+      values: ["Y", "N"]
+      description: "開立手機存摺選項"
+    
+    - field: "IdNo" 
+      type: "regex"
+      pattern: "^[A-Z][0-9]{9}$"
+      description: "身份證字號格式驗證"
+    
+    - field: "BrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "連線參加人代號格式"
+    
+    - field: "ExeBrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "操作參加人代號格式"
+    
+    - field: "AccountNo"
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{11}$"
+      description: "帳號格式驗證"
+
+  # 條件性業務規則
+  conditional_rules:
+    ePassBook_requirements:
+      trigger: "ePassBook == 'Y'"
+      requirements:
+        - field: "MobilePhone"
+          rule: "必須輸入且以09開頭"
+          validation: "^09[0-9]{8}$"
+        - field: "eMail" 
+          rule: "必須輸入有效的電子信箱"
+          validation: "^[\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}$"
+
+# 測試模板 (用於開發測試)
+test_templates:
+  basic_test:
+    description: "基本開戶資料測試"
+    xml_template: |
+      <BlueStar MsgName="140" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-123">
+          <TxCod>140</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14801234567</AccountNo>
+          <NameLen>C8</NameLen>
+          <Name>測試用戶</Name>
+          <IdNoLen>0A</IdNoLen>
+          <IdNo>A123456789</IdNo>
+          <ePassBookLen>01</ePassBookLen>
+          <ePassBook>N</ePassBook>
+      </BlueStar>
+  
+  ePassBook_test:
+    description: "手機存摺開戶測試"
+    xml_template: |
+      <BlueStar MsgName="140" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-456">
+          <TxCod>140</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14801234567</AccountNo>
+          <NameLen>C8</NameLen>
+          <Name>測試用戶</Name>
+          <IdNoLen>0A</IdNoLen>
+          <IdNo>A123456789</IdNo>
+          <MobilePhoneLen>0A</MobilePhoneLen>
+          <MobilePhone>0912345678</MobilePhone>
+          <eMailLen>3C</eMailLen>
+          <eMail>test@example.com</eMail>
+          <ePassBookLen>01</ePassBookLen>
+          <ePassBook>Y</ePassBook>
+      </BlueStar>
