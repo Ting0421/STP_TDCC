@@ -1,0 +1,109 @@
+# STP130 存券匯撥功能模板
+# 繼承 upload_common_fields.yaml 的通用欄位定義
+
+extends: "./upload_common_fields.yaml"
+
+# STP130 專用欄位配置
+fields_config:
+  # 必要欄位 (基於 stp130.md 的需求)
+  required_fields:
+    - "TxCod"
+    - "BrkCod" 
+    - "ExeBrkCod"
+    - "OutAccountNo"
+    - "InAccountNo"
+    - "StockNo"
+    - "StkShr"
+  
+  # 預設值覆蓋 (針對 STP130 的特定需求)
+  default_overrides:
+    TxCod: "130"
+    OutAccountNoLen: "0B"
+    InAccountNoLen: "0B"
+    StockNoLen: "06"
+    StkShrLen: "0F"
+
+  # 驗證規則覆蓋
+  validation_overrides:
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "OutAccountNo", "InAccountNo", "StockNo", "StkShr"]
+
+# 回覆訊息生成設定
+response_generation:
+  messages:
+    success:
+      default: "存券匯撥處理成功"
+      processed: "存券匯撥已成功處理並記錄"
+    error: "存券匯撥處理失敗: {error_message}"
+
+# STP130 特定的業務邏輯設定
+business_logic:
+  description: "存券匯撥"
+  validation_mode: "basic"  # 基本驗證模式
+  
+  # 特殊驗證規則
+  special_validations:
+    - field: "OutAccountNo"
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{11}$"
+      description: "匯出帳號格式驗證"
+    
+    - field: "InAccountNo" 
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{11}$"
+      description: "匯入帳號格式驗證"
+    
+    - field: "StockNo"
+      type: "regex"
+      pattern: "^[0-9]{4,6}$"
+      description: "證券代號格式(4-6位數字)"
+    
+    - field: "StkShr"
+      type: "regex"
+      pattern: "^[0-9]{1,15}$"
+      description: "數額格式(整數13位+小數2位，最多15位)"
+    
+    - field: "BrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "連線參加人代號格式"
+    
+    - field: "ExeBrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "操作參加人代號格式"
+
+# 測試模板 (用於開發測試)
+test_templates:
+  stock_transfer_test:
+    description: "股票存券匯撥測試"
+    xml_template: |
+      <BlueStar MsgName="130" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-123">
+          <TxCod>130</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <OutAccountNoLen>0B</OutAccountNoLen>
+          <OutAccountNo>14801234567</OutAccountNo>
+          <InAccountNoLen>0B</InAccountNoLen>
+          <InAccountNo>14807654321</InAccountNo>
+          <StockNoLen>04</StockNoLen>
+          <StockNo>2330</StockNo>
+          <StkShrLen>0F</StkShrLen>
+          <StkShr>100000</StkShr>
+      </BlueStar>
+  
+  bond_transfer_test:
+    description: "債券存券匯撥測試"
+    xml_template: |
+      <BlueStar MsgName="130" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-456">
+          <TxCod>130</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <OutAccountNoLen>0B</OutAccountNoLen>
+          <OutAccountNo>14801111111</OutAccountNo>
+          <InAccountNoLen>0B</InAccountNoLen>
+          <InAccountNo>14802222222</InAccountNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>A12345</StockNo>
+          <StkShrLen>0F</StkShrLen>
+          <StkShr>50000000</StkShr>
+      </BlueStar>

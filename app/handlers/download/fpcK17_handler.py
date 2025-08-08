@@ -3,7 +3,7 @@ from typing import Any, Dict, Optional
 
 from loguru import logger
 
-from app.handlers.base_handler import BaseHandler
+from app.handlers.download.base_handler import BaseHandler
 from app.models.xml_models import APIResponse, FPCK17Request
 from app.services.file_matcher import FileMatcherService
 from app.utils.tdcc_naming import TDCCNamingUtils
@@ -36,7 +36,7 @@ class FPCK17Handler(BaseHandler):
                     "tx_cod": fpck17_request.tx_cod,
                     "brk_cod": fpck17_request.brk_cod,
                     "broker_no": fpck17_request.broker_no,
-                    "match_date": getattr(fpck17_request, 'match_date', '0000000'),
+                    "match_date": getattr(fpck17_request, "match_date", "0000000"),
                     "custodian_no": fpck17_request.custodian_no,
                     "inq_type": fpck17_request.inq_type,
                     "option1": fpck17_request.option1,
@@ -58,13 +58,7 @@ class FPCK17Handler(BaseHandler):
 
     def _get_confirm_type_name(self, option1: str) -> str:
         """根據Option1取得確認類別名稱"""
-        type_mapping = {
-            "0": "全部",
-            "1": "已完成", 
-            "2": "未完成",
-            "3": "未預撥",
-            "4": "未通知"
-        }
+        type_mapping = {"0": "全部", "1": "已完成", "2": "未完成", "3": "未預撥", "4": "未通知"}
         return type_mapping.get(option1, f"未知確認類別({option1})")
 
     def _get_format_name(self, inq_type: str, option1: str) -> str:
@@ -72,11 +66,11 @@ class FPCK17Handler(BaseHandler):
         # 使用組合方式命名格式
         inq_type_map = {"1": "custodian", "2": "broker"}  # 保管機構  # 證券商
         option1_map = {
-            "0": "all",        # 全部
+            "0": "all",  # 全部
             "1": "completed",  # 已完成
-            "2": "incomplete", # 未完成
-            "3": "not_advance",# 未預撥
-            "4": "not_notify"  # 未通知
+            "2": "incomplete",  # 未完成
+            "3": "not_advance",  # 未預撥
+            "4": "not_notify",  # 未通知
         }
 
         format_prefix = inq_type_map.get(inq_type, "custodian")
@@ -105,7 +99,6 @@ class FPCK17Handler(BaseHandler):
             logger.error(f"FPC K17檔案生成失敗: {str(e)}")
             # 生成錯誤XML檔案
             return self._generate_error_file(request_data, str(e))
-
 
     def _generate_error_file(self, request_data: Dict[str, Any], error_message: str) -> Optional[str]:
         """生成錯誤XML檔案"""

@@ -3,7 +3,7 @@ from typing import Any, Dict, Optional
 
 from loguru import logger
 
-from app.handlers.base_handler import BaseHandler
+from app.handlers.download.base_handler import BaseHandler
 from app.models.xml_models import APIResponse, FPC185Request
 from app.services.file_matcher import FileMatcherService
 from app.utils.tdcc_naming import TDCCNamingUtils
@@ -36,7 +36,7 @@ class FPC185Handler(BaseHandler):
                     "tx_cod": fpc185_request.tx_cod,
                     "brk_cod": fpc185_request.brk_cod,
                     "broker_no": fpc185_request.broker_no,
-                    "match_date": getattr(fpc185_request, 'match_date', '0000000'),
+                    "match_date": getattr(fpc185_request, "match_date", "0000000"),
                     "option1": fpc185_request.option1,
                     "option2": fpc185_request.option2,
                     "transaction_type": transaction_type,
@@ -92,7 +92,6 @@ class FPC185Handler(BaseHandler):
             logger.error(f"FPC185檔案生成失敗: {str(e)}")
             # 生成錯誤XML檔案
             return self._generate_error_file(request_data, str(e))
-
 
     def _generate_error_file(self, request_data: Dict[str, Any], error_message: str) -> Optional[str]:
         """生成錯誤XML檔案"""

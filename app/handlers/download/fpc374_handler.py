@@ -3,7 +3,7 @@ from typing import Any, Dict, Optional
 
 from loguru import logger
 
-from app.handlers.base_handler import BaseHandler
+from app.handlers.download.base_handler import BaseHandler
 from app.models.xml_models import APIResponse, FPC374Request
 from app.services.file_matcher import FileMatcherService
 from app.utils.tdcc_naming import TDCCNamingUtils
@@ -119,7 +119,6 @@ class FPC374Handler(BaseHandler):
             logger.error(f"FPC374檔案生成失敗: {str(e)}")
             # 生成錯誤XML檔案
             return self._generate_error_file(request_data, str(e))
-
 
     def _generate_error_file(self, request_data: Dict[str, Any], error_message: str) -> Optional[str]:
         """生成錯誤XML檔案"""
