@@ -3,7 +3,7 @@
 # 描述: 定義FPC783的XML結構解析規則和模板
 
 # 繼承通用欄位定義
-extends: "./common_fields.yaml"
+extends: "./download_common_fields.yaml"
 
 metadata:
   transaction_code: "783"

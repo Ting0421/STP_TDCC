@@ -3,7 +3,7 @@ from typing import Any, Dict
 from loguru import logger
 
 from app.handlers.upload.base_upload_handler import BaseUploadHandler
-from app.models.xml_models import STP152Request
+from app.models.upload_xml_model import STP152Request
 
 
 class STP152Handler(BaseUploadHandler):

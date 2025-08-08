@@ -3,8 +3,7 @@ from typing import Any, Dict
 from loguru import logger
 
 from app.handlers.upload.base_upload_handler import BaseUploadHandler
-from app.models.xml_models import STP130Request
-from app.utils.timezone import get_current_time
+from app.models.upload_xml_model import STP130Request
 
 
 class STP130Handler(BaseUploadHandler):
@@ -19,7 +18,7 @@ class STP130Handler(BaseUploadHandler):
         try:
             # 建立STP130請求模型進行基本驗證
             stp130_request = STP130Request(**request_data)
-            
+
             # 驗證必要欄位
             validation_result = self._validate_required_fields(request_data)
             if not validation_result[0]:
@@ -39,7 +38,7 @@ class STP130Handler(BaseUploadHandler):
         """驗證STP130業務邏輯"""
         # 根據文件，所有欄位只進行讀取，沒有特殊驗證需求
         # 但我們仍進行基本的格式驗證
-        
+
         # 驗證匯出帳號不能與匯入帳號相同
         if request.out_account_no == request.in_account_no:
             return False, f"匯出帳號與匯入帳號不能相同: {request.out_account_no}"
@@ -58,7 +57,7 @@ class STP130Handler(BaseUploadHandler):
         """處理STP130上傳邏輯"""
         try:
             stp130_request = STP130Request(**request_data)
-            
+
             # 處理存券匯撥邏輯
             processing_result = self._process_stock_transfer(stp130_request)
             if not processing_result[0]:
@@ -66,15 +65,17 @@ class STP130Handler(BaseUploadHandler):
 
             # 取得成功訊息
             success_message = self._get_success_message()
-            
-            logger.info(f"STP130處理成功 - 從 {stp130_request.out_account_no} 匯撥到 {stp130_request.in_account_no}, 證券: {stp130_request.stock_no}, 數額: {stp130_request.stk_shr}")
-            
+
+            logger.info(
+                f"STP130處理成功 - 從 {stp130_request.out_account_no} 匯撥到 {stp130_request.in_account_no}, 證券: {stp130_request.stock_no}, 數額: {stp130_request.stk_shr}"
+            )
+
             return True, success_message
 
         except Exception as e:
             logger.error(f"STP130處理發生未預期錯誤: {str(e)}")
             return False, f"處理失敗: {str(e)}"
-    
+
     def _process_stock_transfer(self, request: STP130Request) -> tuple[bool, str]:
         """處理存券匯撥邏輯"""
         try:
@@ -83,16 +84,16 @@ class STP130Handler(BaseUploadHandler):
 
             # 根據文件，所有欄位只進行讀取
             self._log_processed_data(request)
-            
+
             # 模擬存券匯撥處理邏輯
             # 實際環境中，這裡會進行:
             # 1. 檢查匯出帳號餘額是否足夠
             # 2. 檢查匯入帳號狀態是否正常
             # 3. 執行存券匯撥操作
             # 4. 記錄交易日誌
-            
+
             logger.info(f"存券匯撥處理完成 - 證券代號: {request.stock_no}, 數額: {request.stk_shr}")
-            
+
             return True, "存券匯撥處理成功"
 
         except Exception as e:
@@ -113,18 +114,18 @@ class STP130Handler(BaseUploadHandler):
         logger.info(f"匯入帳號: {request.in_account_no}")
         logger.info(f"證券代號: {request.stock_no}")
         logger.info(f"數額: {request.stk_shr}")
-        
+
         # 判斷可能的證券類型
         security_type = self._get_security_type_hint(request.stock_no)
         logger.info(f"證券類型推測: {security_type}")
-        
+
         logger.info("=== 存券匯撥處理完成 ===")
 
     def _get_security_type_hint(self, stock_no: str) -> str:
         """根據證券代號推測證券類型（僅供日誌參考）"""
         if not stock_no:
             return "未知"
-        
+
         # 簡單的推測邏輯
         if stock_no.isdigit():
             if len(stock_no) == 4:
@@ -133,5 +134,5 @@ class STP130Handler(BaseUploadHandler):
                 return "可能為ETF或其他證券"
         else:
             return "債券或其他證券"
-        
+
         return "證券"

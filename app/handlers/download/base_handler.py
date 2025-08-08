@@ -4,7 +4,7 @@ from typing import Any, Dict, Optional
 
 from loguru import logger
 
-from app.models.xml_models import APIResponse
+from app.models.base_xml_model import APIResponse
 from app.services.sftp_service import SFTPService
 from app.utils.tdcc_naming import TDCCNamingUtils
 
