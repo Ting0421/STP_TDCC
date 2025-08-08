@@ -203,6 +203,72 @@ class STP146Request(BaseUploadRequest):
     change_data2: str = Field(description="變更後資料2")
 
 
+class STP152Request(BaseUploadRequest):
+    """STP152 證券圈存申請請求"""
+    account_no_len: str = Field(default="0B", description="帳號長度(16進制)")
+    account_no: str = Field(description="帳號")
+    stock_no_len: str = Field(default="06", description="證券代號長度(16進制)")
+    stock_no: str = Field(description="證券代號")
+    stk_shr_len: str = Field(default="0D", description="數額長度(16進制)")
+    stk_shr: str = Field(description="數額")
+    type_len: str = Field(default="01", description="交易類別長度(16進制)")
+    type: str = Field(description="交易類別")
+
+
+class STPB00Request(BaseUploadRequest):
+    """STPB00 傳送資料清檔請求"""
+    sender_no_len: str = Field(default="04", description="證券商代號長度(16進制)")
+    sender_no: str = Field(description="證券商代號")
+    clean_sender_no_len: str = Field(default="04", description="清除保管機構代號長度(16進制)")
+    clean_sender_no: str = Field(default="", description="清除保管機構代號")
+    act_ser_no_len: str = Field(default="07", description="清除交易帳號長度(16進制)")
+    act_ser_no: str = Field(default="", description="清除交易帳號")
+    record_no_len: str = Field(default="07", description="清除交易編號長度(16進制)")
+    record_no: str = Field(default="", description="清除交易編號")
+    remittance_date_len: str = Field(default="07", description="資料日期長度(16進制)")
+    remittance_date: str = Field(description="資料日期(YYYMMDD)")
+    oper_type_len: str = Field(default="01", description="清除檔案長度(16進制)")
+    oper_type: str = Field(description="清除檔案(1=交割資料, 2=信用附檔資料)")
+
+
+class STPB01Request(BaseUploadRequest):
+    """STPB01 證券商買賣交割資料媒體傳送請求"""
+    rec_cnt: str = Field(description="傳輸資料最大筆數(0~6)")
+    ver_no: str = Field(description="版本號(00/01)")
+    inp_fld: str = Field(description="成交日期+證商代號(11位)")
+    file_dat: str = Field(description="檔案資料(每筆280位，以0D0A換行)")
+
+
+class STP130Request(BaseUploadRequest):
+    """STP130 存券匯撥請求"""
+    out_account_no_len: str = Field(default="0B", description="匯出帳號長度(16進制)")
+    out_account_no: str = Field(description="匯出方帳號")
+    in_account_no_len: str = Field(default="0B", description="匯入帳號長度(16進制)")
+    in_account_no: str = Field(description="匯入方帳號")
+    stock_no_len: str = Field(default="06", description="證券代號長度(16進制)")
+    stock_no: str = Field(description="證券代號")
+    stk_shr_len: str = Field(default="0F", description="數額長度(16進制)")
+    stk_shr: str = Field(description="數額(整數13位+小數2位)")
+
+
+class STP780Request(BaseUploadRequest):
+    """STP780 證券商預收款券圈存/解圈通知請求"""
+    account_no_len: str = Field(default="0B", description="帳號長度(16進制)")
+    account_no: str = Field(description="證券商帳號")
+    stock_no_len: str = Field(default="06", description="證券代號長度(16進制)")
+    stock_no: str = Field(default="", description="證券代號(類別為證券時必填)")
+    type_len: str = Field(default="01", description="類別長度(16進制)")
+    type: str = Field(description="類別(0=款項, 1=證券)")
+    stk_shr_len: str = Field(default="0D", description="金額/股數長度(16進制)")
+    stk_shr: str = Field(description="金額/股數(整數13位)")
+    balance_type_len: str = Field(default="01", description="部位類別長度(16進制)")
+    balance_type: str = Field(default="", description="部位類別(1=普通餘額, 2=借券餘額)")
+    oper_type_len: str = Field(default="01", description="作業類別長度(16進制)")
+    oper_type: str = Field(description="作業類別(1=圈存通知, 2=解圈通知)")
+    record_no_len: str = Field(default="05", description="傳輸編號長度(16進制)")
+    record_no: str = Field(default="", description="傳輸編號(非必輸)")
+
+
 class APIResponse(BaseModel):
     success: bool
     message: str

@@ -1,0 +1,79 @@
+# STP152 證券圈存申請功能 XML 模板
+extends: "./upload_common_fields.yaml"
+
+# 功能特定欄位配置
+fields_config:
+  required_fields:
+    - "TxCod"
+    - "BrkCod"
+    - "ExeBrkCod"
+    - "AccountNoLen"
+    - "AccountNo"
+    - "StockNoLen"
+    - "StockNo"
+    - "StkShrLen"
+    - "StkShr"
+    - "TypeLen"
+    - "Type"
+
+  # 預設值覆寫
+  default_overrides: {}
+
+# STP152 特定欄位定義
+field_definitions:
+  StockNoLen:
+    tag_variants: ["StockNoLen", "STOCK_NO_LEN", "stock_no_len"]
+    type: "string"
+    description: "證券代號長度(16進制)"
+    default: "06"
+    validation_pattern: "^0[4-6]$"
+
+  StkShrLen:
+    tag_variants: ["StkShrLen", "STK_SHR_LEN", "stk_shr_len"]
+    type: "string"
+    description: "數額長度(16進制)"
+    default: "0D"
+    validation_pattern: "^0D$"
+
+  TypeLen:
+    tag_variants: ["TypeLen", "TYPE_LEN", "type_len"]
+    type: "string"
+    description: "交易類別長度(16進制)"
+    default: "01"
+    validation_pattern: "^01$"
+
+# STP152 特定驗證規則
+validation_rules:
+  # 交易類別驗證
+  Type:
+    allowed_values: ["0", "1", "A", "B", "C"]
+    error_messages:
+      invalid_value: "交易類別必須為: 0(集中/櫃檯/鉅額普通賣出預收交易), 1(集中/櫃檯/鉅額借券賣出預收交易), A(證金標借), B(證金議借), C(證金/天然災害標購)"
+
+  # 股票代號必須是6位數字
+  StockNo:
+    validation_pattern: "^[0-9]{6}$"
+    error_message: "證券代號必須為6位數字"
+
+  # 數額必須是整數13位
+  StkShr:
+    validation_pattern: "^[0-9]{1,13}$"
+    error_message: "數額必須為1-13位正整數"
+
+# 回應訊息生成設定
+response_generation:
+  messages:
+    success: "證券圈存申請已成功處理"
+    error: "證券圈存申請處理失敗: {error_message}"
+
+# 記錄功能
+logging:
+  enabled: true
+  log_fields:
+    - "TxCod"
+    - "BrkCod"
+    - "ExeBrkCod"
+    - "AccountNo"
+    - "StockNo"
+    - "StkShr"
+    - "Type"

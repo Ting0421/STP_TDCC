@@ -1,6 +1,5 @@
 import base64
 import uuid
-from datetime import datetime
 from typing import Any, Dict, Optional
 from xml.etree import ElementTree as ET
 
@@ -150,7 +149,7 @@ class SOAPService:
             option1 = self._get_simple_tag_text(root, "OPTION1") or "1"
             option2 = self._get_simple_tag_text(root, "OPTION2") or "1"
             file_no = self._get_simple_tag_text(root, "FILE_NO") or "000000"
-            
+
             # 提取新FPC功能的專用欄位
             take_borrow_date = self._get_simple_tag_text(root, "TAKE_BORROW_DATE") or "00000000"
             stock_no_start = self._get_simple_tag_text(root, "STOCK_NO_START") or "000000"
@@ -162,12 +161,12 @@ class SOAPService:
             # 根據TX_COD決定業務類型
             tx_cod_mapping = {
                 "165": "165F_FTP",
-                "167": "167F_FTP", 
+                "167": "167F_FTP",
                 "180": "180F_FTP",
                 "182": "182F_FTP",
                 "185": "185F_FTP",
                 "374": "374F_FTP",
-                "781": "781F_FTP"
+                "781": "781F_FTP",
             }
             autoftpfun = tx_cod_mapping.get(tx_cod, "165F_FTP")
 
@@ -187,12 +186,12 @@ class SOAPService:
                 <StockNo>{stock_no}</StockNo>
                 <Option1Len>01</Option1Len>
                 <Option1>{option1}</Option1>"""
-                
+
                 if tx_cod in ["165", "180"]:  # 165和180有Option2
                     bluestar_xml += f"""
                 <Option2Len>01</Option2Len>
                 <Option2>{option2}</Option2>"""
-                    
+
             elif tx_cod == "167":
                 bluestar_xml += f"""
                 <StockNoStartLen>06</StockNoStartLen>
@@ -207,7 +206,7 @@ class SOAPService:
                 <Option1>{option1}</Option1>
                 <StockKindLen>01</StockKindLen>
                 <StockKind>{stock_kind}</StockKind>"""
-                
+
             elif tx_cod == "185":
                 bluestar_xml += f"""
                 <StockNoLen>06</StockNoLen>
@@ -216,7 +215,7 @@ class SOAPService:
                 <Option1>{option1}</Option1>
                 <Option2Len>01</Option2Len>
                 <Option2>{option2}</Option2>"""
-                
+
             elif tx_cod == "374":
                 bluestar_xml += f"""
                 <StockNoLen>06</StockNoLen>
@@ -225,7 +224,7 @@ class SOAPService:
                 <TakeBorrowDate>{take_borrow_date}</TakeBorrowDate>
                 <Option1Len>01</Option1Len>
                 <Option1>{option1}</Option1>"""
-                
+
             elif tx_cod == "781":
                 bluestar_xml += f"""
                 <StockNoLen>06</StockNoLen>

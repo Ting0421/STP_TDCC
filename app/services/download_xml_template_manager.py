@@ -1,12 +1,15 @@
 import os
+import re
 from typing import Any, Dict, List, Optional
 
 import yaml
 from loguru import logger
 from lxml import etree
 
+from app.models.xml_models import BlueStarHeader
 
-class XMLTemplateManager:
+
+class DownloadXMLTemplateManager:
     """通用XML模板管理器，支援模板繼承"""
 
     def __init__(self, templates_dir: str = "./config/xml_templates/download"):
@@ -90,6 +93,9 @@ class XMLTemplateManager:
         # 建立XML解析規則
         xml_parsing = {"field_mappings": {"common": {}}, "default_values": {}, "validation": {"required_fields": []}}
 
+        # 獲取欄位名稱映射
+        field_name_mapping = self._get_field_name_mapping()
+
         # 處理欄位配置
         fields_config = template.get("fields_config", {})
         field_definitions = common_fields.get("field_definitions", {})
@@ -103,24 +109,42 @@ class XMLTemplateManager:
             if field_name in common_field_defs:
                 field_def = common_field_defs[field_name]
 
-                # 建立field_mappings，直接使用PDF欄位名稱作為key
-                xml_parsing["field_mappings"]["common"][field_name] = field_def.get("tag_variants", [field_name])
+                # 獲取映射後的模型欄位名稱
+                model_field_name = field_name_mapping.get(field_name, field_name)
 
-                # 設定預設值
+                # 建立field_mappings，使用模型欄位名稱作為key
+                xml_parsing["field_mappings"]["common"][model_field_name] = field_def.get("tag_variants", [field_name])
+
+                # 設定預設值，使用模型欄位名稱
                 if "default" in field_def:
-                    xml_parsing["default_values"][field_name] = field_def["default"]
+                    xml_parsing["default_values"][model_field_name] = field_def["default"]
 
-                # 加入必要欄位列表
+                # 加入必要欄位列表，使用模型欄位名稱
                 if field_def.get("required", False):
-                    xml_parsing["validation"]["required_fields"].append(field_name)
+                    xml_parsing["validation"]["required_fields"].append(model_field_name)
 
-        # 應用預設值覆蓋
+        # 應用預設值覆蓋，需要將欄位名稱映射
         default_overrides = fields_config.get("default_overrides", {})
-        xml_parsing["default_values"].update(default_overrides)
+        mapped_defaults = {}
+        for xml_field_name, value in default_overrides.items():
+            model_field_name = field_name_mapping.get(xml_field_name, xml_field_name)
+            mapped_defaults[model_field_name] = value
+        xml_parsing["default_values"].update(mapped_defaults)
 
-        # 應用驗證規則覆蓋
+        # 應用驗證規則覆蓋，需要將欄位名稱映射
         validation_overrides = fields_config.get("validation_overrides", {})
-        xml_parsing["validation"].update(validation_overrides)
+        mapped_validation = {}
+        for key, value in validation_overrides.items():
+            if key == "required_fields" and isinstance(value, list):
+                # 映射必要欄位名稱
+                mapped_required_fields = []
+                for xml_field_name in value:
+                    model_field_name = field_name_mapping.get(xml_field_name, xml_field_name)
+                    mapped_required_fields.append(model_field_name)
+                mapped_validation[key] = mapped_required_fields
+            else:
+                mapped_validation[key] = value
+        xml_parsing["validation"].update(mapped_validation)
 
         # 將合併的解析規則加入模板
         merged["xml_parsing"] = xml_parsing
@@ -131,6 +155,46 @@ class XMLTemplateManager:
 
         return merged
 
+    def _get_field_name_mapping(self) -> Dict[str, str]:
+        """自動生成XML欄位名稱到Pydantic模型欄位名稱的映射"""
+        # 從通用欄位定義中獲取所有欄位名稱
+        common_fields = self.load_common_fields()
+        field_definitions = common_fields.get("field_definitions", {}).get("common", {})
+
+        mapping = {}
+        for xml_field_name in field_definitions.keys():
+            # 自動將XML欄位名稱轉換為snake_case
+            python_field_name = self._xml_to_snake_case(xml_field_name)
+            mapping[xml_field_name] = python_field_name
+
+        return mapping
+
+    def _xml_to_snake_case(self, xml_field_name: str) -> str:
+        """將XML欄位名稱轉換為Python snake_case格式"""
+
+        # 處理特殊情況
+        special_cases = {"autoftpfun": "autoftpfun"}  # 保持原樣
+
+        if xml_field_name in special_cases:
+            return special_cases[xml_field_name]
+
+        # 在大寫字母前插入底線，但不在字串開頭
+        # 例如: TxCod -> Tx_Cod, BrokerNoLen -> Broker_No_Len
+        result = re.sub(r"(?<!^)(?=[A-Z])", "_", xml_field_name)
+
+        # 轉換為小寫
+        return result.lower()
+
+    def _parse_header(self, root):
+        """解析BlueStar header資訊"""
+
+        return BlueStarHeader(
+            msg_name=root.get("MsgName", "Auto_FTP"),
+            xmlns=root.get("xmlns", "http://www.cedar.com.tw/bluestar/"),
+            rq_uid=root.get("RqUid", ""),
+            app=root.get("App", "XML"),
+        )
+
     def parse_xml_with_template(self, xml_content: str, function_code: str) -> Optional[Dict[str, Any]]:
         """使用模板解析XML內容"""
         template = self.load_template(function_code)
@@ -140,6 +204,9 @@ class XMLTemplateManager:
         try:
             root = etree.fromstring(xml_content.encode("utf-8"))
             result = {}
+
+            # 解析BlueStar header資訊
+            result["header"] = self._parse_header(root)
 
             # 解析通用欄位部分
             common_mappings = template["xml_parsing"]["field_mappings"]["common"]
@@ -165,37 +232,51 @@ class XMLTemplateManager:
     def _parse_section(self, root, mappings: Dict[str, List[str]], section_name: str = None) -> Dict[str, Any]:
         """解析XML的特定區段或通用欄位"""
         result = {}
-        
-        # 定義命名空間映射
-        namespace = {'ns': 'http://www.cedar.com.tw/bluestar/'}
+
+        # 定義命名空間映射，支援多種前綴
+        namespaces = {
+            "ns": "http://www.cedar.com.tw/bluestar/",
+            "ns0": "http://www.cedar.com.tw/bluestar/",
+            "bluestar": "http://www.cedar.com.tw/bluestar/",
+        }
 
         for field_name, tag_variants in mappings.items():
             field_value = None
 
             # 如果指定了section，則先在section中搜尋
             if section_name:
-                section_element = root.find(f".//ns:{section_name}", namespace)
-                if section_element is not None:
-                    for tag_name in tag_variants:
-                        # 嘗試帶命名空間和不帶命名空間的搜尋
-                        element = section_element.find(f".//ns:{tag_name}", namespace)
-                        if element is None:
-                            element = section_element.find(f".//{tag_name}")
-                        if element is not None and element.text:
-                            field_value = element.text.strip()
+                for prefix in namespaces.keys():
+                    section_element = root.find(f".//{prefix}:{section_name}", namespaces)
+                    if section_element is not None:
+                        for tag_name in tag_variants:
+                            # 嘗試帶命名空間搜尋
+                            element = section_element.find(f".//{prefix}:{tag_name}", namespaces)
+                            if element is None:
+                                element = section_element.find(f".//{tag_name}")
+                            if element is not None and element.text:
+                                field_value = element.text.strip()
+                                break
+                        if field_value:
                             break
 
             # 如果在section中找不到或沒有指定section，則在整個文件中搜尋
             if not field_value:
                 for tag_name in tag_variants:
-                    # 嘗試帶命名空間的搜尋
-                    element = root.find(f".//ns:{tag_name}", namespace)
-                    if element is None:
-                        # 嘗試不帶命名空間的搜尋
-                        element = root.find(f".//{tag_name}")
-                    if element is not None and element.text:
-                        field_value = element.text.strip()
+                    # 嘗試多種命名空間前綴
+                    for prefix in namespaces.keys():
+                        element = root.find(f".//{prefix}:{tag_name}", namespaces)
+                        if element is not None and element.text:
+                            field_value = element.text.strip()
+                            break
+                    if field_value:
                         break
+
+                    # 如果命名空間搜尋都失敗，嘗試不帶命名空間的搜尋
+                    if not field_value:
+                        element = root.find(f".//{tag_name}")
+                        if element is not None and element.text:
+                            field_value = element.text.strip()
+                            break
 
             # 總是加入欄位，即使為空值 - 讓後續驗證決定是否有效
             result[field_name] = field_value if field_value is not None else ""
@@ -208,7 +289,6 @@ class XMLTemplateManager:
         required_fields = validation.get("required_fields", [])
 
         for field in required_fields:
-            # 直接檢查PDF標準欄位名稱
             if field not in data or not data[field]:
                 raise ValueError(f"缺少必要欄位: {field}")
 
@@ -218,47 +298,16 @@ class XMLTemplateManager:
         """取得回應訊息"""
         template = self.load_template(function_code)
         if not template:
-            return f"處理完成" if success else f"處理失敗: {error_message}"
+            return "處理完成" if success else f"處理失敗: {error_message}"
 
         messages = template.get("response_generation", {}).get("messages", {})
 
         if success:
             success_messages = messages.get("success", {})
-            return success_messages.get(option1, f"處理完成")
-        else:
-            error_template = messages.get("error", "處理失敗: {error_message}")
-            return error_template.format(error_message=error_message)
+            return success_messages.get(option1, "處理完成")
 
-    def get_file_naming_config(self, function_code: str) -> Dict[str, Any]:
-        """取得檔案命名配置"""
-        template = self.load_template(function_code)
-        if not template:
-            return {
-                "options_included": ["stock_no", "option1", "option2"],
-                "options_when_all_stocks": ["option1", "option2"],
-            }
-
-        file_naming = template.get("response_generation", {}).get("file_naming", {})
-
-        # 如果沒有指定，則使用預設值
-        if not file_naming:
-            return {
-                "options_included": ["stock_no", "option1", "option2"],
-                "options_when_all_stocks": ["option1", "option2"],
-            }
-
-        return file_naming
-
-    def get_format_mapping(self, function_code: str, option1: str) -> Optional[str]:
-        """取得格式對應名稱"""
-        template = self.load_template(function_code)
-        if not template:
-            return None
-
-        format_ref = template.get("format_config_reference", {})
-        format_mapping = format_ref.get("format_mapping", {})
-
-        return format_mapping.get(option1)
+        error_template = messages.get("error", "處理失敗: {error_message}")
+        return error_template.format(error_message=error_message)
 
     def get_supported_functions(self) -> List[str]:
         """取得所有支援的功能代碼"""
@@ -274,12 +323,3 @@ class XMLTemplateManager:
                 functions.append(function_code)
 
         return sorted(functions)
-
-    def get_test_template(self, function_code: str, test_case: str) -> Optional[Dict[str, Any]]:
-        """取得測試模板"""
-        template = self.load_template(function_code)
-        if not template:
-            return None
-
-        test_templates = template.get("test_templates", {})
-        return test_templates.get(test_case)

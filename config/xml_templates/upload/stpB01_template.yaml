@@ -1,0 +1,92 @@
+# STPB01 證券商買賣交割資料媒體傳送功能模板
+# 繼承 upload_common_fields.yaml 的通用欄位定義
+
+extends: "./upload_common_fields.yaml"
+
+# STPB01 專用欄位配置
+fields_config:
+  # 必要欄位 (基於 stpB01.md 的需求)
+  required_fields:
+    - "TxCod"
+    - "BrkCod" 
+    - "ExeBrkCod"
+    - "RecCnt"
+    - "VerNo"
+    - "InpFld"
+    - "FileDat"
+  
+  # 預設值覆蓋 (針對 STPB01 的特定需求)
+  default_overrides:
+    TxCod: "B01"
+
+  # 驗證規則覆蓋
+  validation_overrides:
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "RecCnt", "VerNo", "InpFld", "FileDat"]
+
+# 回覆訊息生成設定
+response_generation:
+  messages:
+    success:
+      default: "證券商買賣交割資料媒體傳送處理成功"
+      processed: "交割資料媒體傳送已成功處理並記錄"
+    error: "證券商買賣交割資料媒體傳送處理失敗: {error_message}"
+
+# STPB01 特定的業務邏輯設定
+business_logic:
+  description: "證券商買賣交割資料媒體傳送"
+  validation_mode: "basic"  # 基本驗證模式
+  
+  # 特殊驗證規則
+  special_validations:
+    - field: "RecCnt"
+      type: "enum"
+      values: ["0", "1", "2", "3", "4", "5", "6"]
+      description: "傳輸資料最大筆數，結束時為0"
+    
+    - field: "VerNo" 
+      type: "enum"
+      values: ["00", "01"]
+      description: "版本號：第一次傳輸時為00，接續資料時為01"
+    
+    - field: "InpFld"
+      type: "regex"
+      pattern: "^[0-9]{11}$"
+      description: "成交日期+證商代號，共11位"
+    
+    - field: "BrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "連線參加人代號格式"
+    
+    - field: "ExeBrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "操作參加人代號格式"
+
+# 測試模板 (用於開發測試)
+test_templates:
+  basic_test:
+    description: "基本證券商買賣交割資料媒體傳送測試"
+    xml_template: |
+      <BlueStar MsgName="B01" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-123">
+          <TxCod>B01</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <RecCnt>1</RecCnt>
+          <VerNo>00</VerNo>
+          <InpFld>11303011480</InpFld>
+          <FileDat>測試資料內容...每筆紀錄長度為280，結束時皆為0，每筆記錄以0D0A換行</FileDat>
+      </BlueStar>
+  
+  end_transmission_test:
+    description: "結束傳輸測試"
+    xml_template: |
+      <BlueStar MsgName="B01" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-456">
+          <TxCod>B01</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <RecCnt>0</RecCnt>
+          <VerNo>00</VerNo>
+          <InpFld>11303011480</InpFld>
+          <FileDat>0</FileDat>
+      </BlueStar>

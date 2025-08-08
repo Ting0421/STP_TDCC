@@ -3,7 +3,7 @@ from typing import Any, Dict, Optional
 
 from loguru import logger
 
-from app.handlers.base_handler import BaseHandler
+from app.handlers.download.base_handler import BaseHandler
 from app.models.xml_models import APIResponse, FPCB02Request
 from app.services.file_matcher import FileMatcherService
 from app.utils.tdcc_naming import TDCCNamingUtils
@@ -36,12 +36,12 @@ class FPCB02Handler(BaseHandler):
                     "tx_cod": fpcb02_request.tx_cod,
                     "brk_cod": fpcb02_request.brk_cod,
                     "broker_no": fpcb02_request.broker_no,
-                    "match_date": getattr(fpcb02_request, 'match_date', '0000000'),
+                    "match_date": getattr(fpcb02_request, "match_date", "0000000"),
                     "option1": fpcb02_request.option1,
                     "option2": fpcb02_request.option2,
                     "query_type": query_type,
                     "currency_type": currency_type,
-                    "send_time": getattr(fpcb02_request, 'send_time', '000000'),
+                    "send_time": getattr(fpcb02_request, "send_time", "000000"),
                     "processed_time": get_current_time().isoformat(),
                 },
                 file_path=response_file,
@@ -88,7 +88,6 @@ class FPCB02Handler(BaseHandler):
             logger.error(f"FPC B02檔案生成失敗: {str(e)}")
             # 生成錯誤XML檔案
             return self._generate_error_file(request_data, str(e))
-
 
     def _generate_error_file(self, request_data: Dict[str, Any], error_message: str) -> Optional[str]:
         """生成錯誤XML檔案"""

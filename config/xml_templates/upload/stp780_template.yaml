@@ -1,0 +1,150 @@
+# STP780 證券商預收款券圈存/解圈通知功能模板
+# 繼承 upload_common_fields.yaml 的通用欄位定義
+
+extends: "./upload_common_fields.yaml"
+
+# STP780 專用欄位配置
+fields_config:
+  # 必要欄位 (基於 stp780.md 的需求)
+  required_fields:
+    - "TxCod"
+    - "BrkCod" 
+    - "ExeBrkCod"
+    - "AccountNo"
+    - "Type"
+    - "StkShr"
+    - "OperType"
+  
+  # 預設值覆蓋 (針對 STP780 的特定需求)
+  default_overrides:
+    TxCod: "780"
+    AccountNoLen: "0B"
+    StockNoLen: "06"
+    TypeLen: "01"
+    StkShrLen: "0D"
+    BalanceTypeLen: "01"
+    OperTypeLen: "01"
+    RecordNoLen: "05"
+
+  # 驗證規則覆蓋
+  validation_overrides:
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "AccountNo", "Type", "StkShr", "OperType"]
+    conditional_validations:
+      stock_required_when_securities:
+        condition: "Type == '1'"
+        required_fields: ["StockNo"]
+        validation_rules:
+          StockNo: "^[0-9]{4,6}$"
+
+# 回覆訊息生成設定
+response_generation:
+  messages:
+    success:
+      default: "證券商預收款券圈存/解圈通知處理成功"
+      earmark_notice: "款券圈存通知處理成功"
+      unearmark_notice: "款券解圈通知處理成功"
+    error: "證券商預收款券圈存/解圈通知處理失敗: {error_message}"
+
+# STP780 特定的業務邏輯設定
+business_logic:
+  description: "證券商預收款券圈存/解圈通知"
+  validation_mode: "conditional"  # 支援條件性驗證
+  
+  # 特殊驗證規則
+  special_validations:
+    - field: "Type"
+      type: "enum"
+      values: ["0", "1"]
+      description: "類別：0=款項, 1=證券"
+    
+    - field: "BalanceType"
+      type: "enum" 
+      values: ["1", "2", ""]
+      description: "部位類別：1=普通餘額, 2=借券餘額(類別為款項時可不填)"
+    
+    - field: "OperType"
+      type: "enum"
+      values: ["1", "2"]
+      description: "作業類別：1=圈存通知, 2=解圈通知"
+    
+    - field: "StkShr"
+      type: "regex"
+      pattern: "^[0-9]{1,13}$"
+      description: "金額/股數(整數13位)"
+    
+    - field: "AccountNo"
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{11}$"
+      description: "證券商帳號格式"
+    
+    - field: "BrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "連線參加人代號格式"
+    
+    - field: "ExeBrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "操作參加人代號格式"
+
+  # 條件性業務規則
+  conditional_rules:
+    securities_stock_required:
+      trigger: "Type == '1'"
+      requirements:
+        - field: "StockNo"
+          rule: "類別為證券時，證券代號為必填"
+          validation: "^[0-9]{4,6}$"
+    
+    balance_type_optional_for_funds:
+      trigger: "Type == '0'"
+      optional_fields: ["BalanceType"]
+      note: "類別為款項時，部位類別無須填寫"
+
+# 測試模板 (用於開發測試)
+test_templates:
+  funds_earmark_test:
+    description: "款項圈存通知測試"
+    xml_template: |
+      <BlueStar MsgName="780" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-123">
+          <TxCod>780</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14801234567</AccountNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo></StockNo>
+          <TypeLen>01</TypeLen>
+          <Type>0</Type>
+          <StkShrLen>0D</StkShrLen>
+          <StkShr>1000000</StkShr>
+          <BalanceTypeLen>01</BalanceTypeLen>
+          <BalanceType></BalanceType>
+          <OperTypeLen>01</OperTypeLen>
+          <OperType>1</OperType>
+          <RecordNoLen>05</RecordNoLen>
+          <RecordNo>12345</RecordNo>
+      </BlueStar>
+  
+  securities_unearmark_test:
+    description: "證券解圈通知測試"
+    xml_template: |
+      <BlueStar MsgName="780" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-456">
+          <TxCod>780</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14801234567</AccountNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>2330</StockNo>
+          <TypeLen>01</TypeLen>
+          <Type>1</Type>
+          <StkShrLen>0D</StkShrLen>
+          <StkShr>1000</StkShr>
+          <BalanceTypeLen>01</BalanceTypeLen>
+          <BalanceType>1</BalanceType>
+          <OperTypeLen>01</OperTypeLen>
+          <OperType>2</OperType>
+          <RecordNoLen>05</RecordNoLen>
+          <RecordNo>67890</RecordNo>
+      </BlueStar>

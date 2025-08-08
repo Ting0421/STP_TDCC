@@ -5,7 +5,7 @@ from typing import Optional
 import uvicorn
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import Response
 from loguru import logger
 from lxml import etree
 from pydantic import BaseModel
@@ -13,10 +13,10 @@ from pydantic import BaseModel
 from app.core.handler_factory import HandlerFactory
 from app.models.xml_models import APIResponse
 from app.services.daily_upload_services import DailyUploadService
+from app.services.download_xml_template_manager import DownloadXMLTemplateManager
 from app.services.sftp_service import SFTPService
 from app.services.soap_service import SOAPService
 from app.services.upload_xml_template_manager import UploadXMLTemplateManager
-from app.services.xml_template_manager import XMLTemplateManager
 from config.settings import settings
 
 # 設定日誌
@@ -26,7 +26,7 @@ logger.add("logs/app.log", rotation="1 day", retention="30 days", level="DEBUG")
 
 app = FastAPI(title="TDCC SFTP Service", description="TDCC 集保資訊自動化收檔服務", version="1.0.0")
 
-xml_template_manager = XMLTemplateManager()
+xml_template_manager = DownloadXMLTemplateManager()
 upload_template_manager = UploadXMLTemplateManager()
 soap_service = SOAPService()
 scheduler = BackgroundScheduler()
@@ -65,13 +65,16 @@ async def _parse_xml_content(xml_content: str):
 
         # 檢查 MsgName 屬性 (Upload 功能)
         msg_name = root.get("MsgName", "")
-        if msg_name and msg_name.isdigit():
-            # 這是 Upload 功能 (要求檔案)
-            parsed_data = upload_template_manager.parse_xml_with_template(xml_content, msg_name)
-            if parsed_data is None:
-                raise ValueError(f"Upload模板解析失敗: {msg_name}")
-            logger.info(f"識別為Upload功能: {msg_name}")
-            return msg_name, parsed_data
+        if msg_name:
+            # 檢查是否為支援的Upload功能代碼 (純數字如140、146、152，或特殊格式如B00)
+            supported_upload_functions = HandlerFactory.get_supported_functions()["upload_functions"]
+            if msg_name in supported_upload_functions:
+                # 這是 Upload 功能 (要求檔案)
+                parsed_data = upload_template_manager.parse_xml_with_template(xml_content, msg_name)
+                if parsed_data is None:
+                    raise ValueError(f"Upload模板解析失敗: {msg_name}")
+                logger.info(f"識別為Upload功能: {msg_name}")
+                return msg_name, parsed_data
 
         # 如果都不匹配，嘗試從XML中提取功能代碼
         logger.warning("無法識別XML功能類型，嘗試提取功能代碼")
@@ -280,7 +283,9 @@ async def soap_endpoint(request: Request, authorization: Optional[str] = Header(
         result = handler.handle_request(parsed_data)
 
         # 根據功能類型生成對應的SOAP回應
-        if function_code.isdigit():
+        # 檢查是否為Upload功能（純數字如140、146、152，或特殊格式如B00）
+        supported_upload_functions = HandlerFactory.get_supported_functions()["upload_functions"]
+        if function_code in supported_upload_functions:
             # Upload 功能：直接返回處理器生成的 XML 回應
             response_xml = result.data.get("response_xml", "") if result.data else ""
             if not response_xml:

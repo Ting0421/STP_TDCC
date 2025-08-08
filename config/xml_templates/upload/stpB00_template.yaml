@@ -1,0 +1,121 @@
+# STPB00 傳送資料清檔 XML模板配置
+# 版本: 1.0
+# 描述: 定義STPB00的XML結構解析規則和模板
+
+# 繼承Upload通用欄位定義
+extends: "./upload_common_fields.yaml"
+
+metadata:
+  transaction_code: "B00"
+  function_code: "B00"
+  description: "傳送資料清檔"
+  version: "1.0"
+
+# STPB00專用欄位配置
+fields_config:
+  # 使用的欄位列表 (引用upload_common_fields.yaml中定義的欄位)
+  required_fields:
+    - "TxCod"          # 交易代號 (B00)
+    - "BrkCod"         # 連線參加人代號(總公司)
+    - "ExeBrkCod"      # 操作參加人代號
+    - "SenderNoLen"    # 證券商代號長度(16進制)
+    - "SenderNo"       # 證券商代號
+    - "CleanSenderNoLen" # 清除保管機構代號長度(16進制)
+    - "CleanSenderNo"  # 清除保管機構代號 (非必輸入)
+    - "ActSerNoLen"    # 清除交易帳號長度(16進制)
+    - "ActSerNo"       # 清除交易帳號 (非必輸入)
+    - "RecordNoLen"    # 清除交易編號長度(16進制)
+    - "RecordNo"       # 清除交易編號 (非必輸入)
+    - "RemittanceDateLen" # 資料日期長度(16進制)
+    - "RemittanceDate" # 資料日期 (YYYMMDD)
+    - "OperTypeLen"    # 清除檔案長度(16進制)
+    - "OperType"       # 清除檔案 (1=交割資料, 2=信用附檔資料)
+
+  # STPB00特定的預設值覆蓋
+  default_overrides:
+    TxCod: "B00"
+    SenderNoLen: "04"        # 16進制表示
+    CleanSenderNoLen: "04"   # 16進制表示
+    ActSerNoLen: "07"        # 16進制表示
+    RecordNoLen: "07"        # 16進制表示
+    RemittanceDateLen: "07"  # 16進制表示
+    OperTypeLen: "01"        # 16進制表示
+
+  # STPB00特定的驗證規則覆蓋
+  validation_overrides:
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "SenderNo", "RemittanceDate", "OperType"]
+
+# 業務邏輯規則
+business_logic:
+  # 特殊驗證規則
+  special_validations:
+    - field: "OperType"
+      type: "enum"
+      values: ["1", "2"]
+      description: "OperType必須是1(交割資料)或2(信用附檔資料)"
+    
+    - field: "RemittanceDate"
+      type: "regex"
+      pattern: "^\\d{7}$"
+      description: "RemittanceDate必須是7位數字(YYYMMDD格式)"
+
+# 回應訊息模板
+response_generation:
+  messages:
+    success:
+      default: "STPB00傳送資料清檔處理成功"
+      "1": "交割資料清檔處理成功"
+      "2": "信用附檔資料清檔處理成功"
+    error: "STPB00傳送資料清檔處理失敗: {error_message}"
+
+# 測試資料模板
+test_templates:
+  basic_clearing:
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="B00" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-b00-001">
+          <TxCod>B00</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <SenderNoLen>04</SenderNoLen>
+          <SenderNo>1480</SenderNo>
+          <CleanSenderNoLen>04</CleanSenderNoLen>
+          <CleanSenderNo>0000</CleanSenderNo>
+          <ActSerNoLen>07</ActSerNoLen>
+          <ActSerNo>0000000</ActSerNo>
+          <RecordNoLen>07</RecordNoLen>
+          <RecordNo>0000000</RecordNo>
+          <RemittanceDateLen>07</RemittanceDateLen>
+          <RemittanceDate>1140808</RemittanceDate>
+          <OperTypeLen>01</OperTypeLen>
+          <OperType>1</OperType>
+      </BlueStar>
+    expected_result:
+      oper_type: "1"
+      remittance_date: "1140808"
+      success: true
+
+  credit_clearing:
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="B00" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-b00-002">
+          <TxCod>B00</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <SenderNoLen>04</SenderNoLen>
+          <SenderNo>1480</SenderNo>
+          <CleanSenderNoLen>00</CleanSenderNoLen>
+          <CleanSenderNo></CleanSenderNo>
+          <ActSerNoLen>00</ActSerNoLen>
+          <ActSerNo></ActSerNo>
+          <RecordNoLen>00</RecordNoLen>
+          <RecordNo></RecordNo>
+          <RemittanceDateLen>07</RemittanceDateLen>
+          <RemittanceDate>1140808</RemittanceDate>
+          <OperTypeLen>01</OperTypeLen>
+          <OperType>2</OperType>
+      </BlueStar>
+    expected_result:
+      oper_type: "2"
+      remittance_date: "1140808"
+      success: true

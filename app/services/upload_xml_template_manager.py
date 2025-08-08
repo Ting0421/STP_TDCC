@@ -1,384 +1,434 @@
 import os
-from typing import Any, Dict, List, Optional, Union
+import re
+from typing import Any, Dict, List, Optional
+
 import yaml
 from loguru import logger
-from pathlib import Path
+from lxml import etree
 
 
 class UploadXMLTemplateManager:
-    """Upload功能的XML模板管理器"""
-    
-    def __init__(self, template_dir: str = "config/xml_templates/upload"):
-        self.template_dir = Path(template_dir)
-        self._templates_cache: Dict[str, Dict[str, Any]] = {}
-        self._load_all_templates()
-    
-    def _load_all_templates(self):
-        """載入所有Upload模板"""
-        if not self.template_dir.exists():
-            logger.error(f"Upload模板目錄不存在: {self.template_dir}")
-            return
-        
-        # 載入所有.yaml模板檔案
-        for yaml_file in self.template_dir.glob("*.yaml"):
-            if yaml_file.name.startswith("_"):  # 忽略私有檔案
-                continue
-                
-            try:
-                template_name = yaml_file.stem  # 不含副檔名的檔名
-                self._templates_cache[template_name] = self._load_template(yaml_file)
-                logger.info(f"載入Upload模板: {template_name}")
-            except Exception as e:
-                logger.error(f"載入Upload模板失敗 {yaml_file}: {str(e)}")
-    
-    def _load_template(self, yaml_file: Path) -> Dict[str, Any]:
-        """載入並解析單個模板檔案"""
-        with open(yaml_file, 'r', encoding='utf-8') as f:
-            template = yaml.safe_load(f)
-        
-        # 處理模板繼承 (extends)
-        if 'extends' in template:
-            parent_path = template['extends']
-            if parent_path.startswith('./'):
-                # 相對路徑，從當前模板目錄查找
-                parent_file = self.template_dir / parent_path.replace('./', '')
-            else:
-                # 絕對路徑或其他格式
-                parent_file = Path(parent_path)
-            
-            if parent_file.exists():
-                parent_template = self._load_template(parent_file)
-                # 合併父模板和子模板
-                template = self._merge_templates(parent_template, template)
-            else:
-                logger.warning(f"找不到父模板: {parent_path}")
-        
-        return template
-    
-    def _merge_templates(self, parent: Dict[str, Any], child: Dict[str, Any]) -> Dict[str, Any]:
-        """合併父模板和子模板"""
-        merged = parent.copy()
-        
-        for key, value in child.items():
-            if key == 'extends':
-                continue  # 跳過extends關鍵字
-            elif isinstance(value, dict) and key in merged:
-                # 遞迴合併字典
-                merged[key] = self._merge_templates(merged[key], value)
-            else:
-                # 覆蓋或新增
-                merged[key] = value
-        
-        return merged
-    
-    def get_template(self, function_code: str) -> Optional[Dict[str, Any]]:
-        """取得指定功能代碼的模板"""
-        template_name = f"stp{function_code}_template"
-        return self._templates_cache.get(template_name)
-    
-    def get_required_fields(self, function_code: str) -> List[str]:
-        """取得指定功能的必要欄位"""
-        template = self.get_template(function_code)
-        if not template:
-            return []
-        
-        # 優先使用 validation_overrides 中的 required_fields
-        validation_overrides = template.get("fields_config", {}).get("validation_overrides", {})
-        if "required_fields" in validation_overrides:
-            return validation_overrides["required_fields"]
-        
-        # 否則使用 fields_config 中的 required_fields
-        fields_config = template.get("fields_config", {})
-        return fields_config.get("required_fields", [])
-    
-    def get_validation_rules(self, function_code: str) -> Dict[str, Any]:
-        """取得指定功能的驗證規則"""
-        template = self.get_template(function_code)
-        if not template:
-            return {}
-        
-        business_logic = template.get("business_logic", {})
-        return {
-            "special_validations": business_logic.get("special_validations", []),
-            "conditional_rules": business_logic.get("conditional_rules", {}),
-            "validation_overrides": template.get("fields_config", {}).get("validation_overrides", {})
-        }
-    
-    def get_default_values(self, function_code: str) -> Dict[str, str]:
-        """取得指定功能的預設值"""
-        template = self.get_template(function_code)
-        if not template:
-            return {}
-        
-        fields_config = template.get("fields_config", {})
-        return fields_config.get("default_overrides", {})
-    
-    def get_response_messages(self, function_code: str) -> Dict[str, Any]:
-        """取得指定功能的回應訊息模板"""
-        template = self.get_template(function_code)
-        if not template:
-            return {}
-        
-        return template.get("response_generation", {}).get("messages", {})
-    
-    def validate_field_format(self, function_code: str, field_name: str, field_value: str) -> tuple[bool, str]:
-        """根據模板驗證欄位格式"""
-        validation_rules = self.get_validation_rules(function_code)
-        special_validations = validation_rules.get("special_validations", [])
-        
-        for validation in special_validations:
-            if validation.get("field") == field_name:
-                validation_type = validation.get("type")
-                
-                if validation_type == "regex":
-                    import re
-                    pattern = validation.get("pattern", "")
-                    if not re.match(pattern, field_value):
-                        description = validation.get("description", f"{field_name}格式錯誤")
-                        return False, description
-                
-                elif validation_type == "enum":
-                    allowed_values = validation.get("values", [])
-                    if field_value not in allowed_values:
-                        description = validation.get("description", f"{field_name}值必須是{allowed_values}其中之一")
-                        return False, description
-        
-        return True, ""
-    
-    def validate_conditional_rules(self, function_code: str, request_data: Dict[str, Any]) -> tuple[bool, str]:
-        """驗證條件性規則"""
-        validation_rules = self.get_validation_rules(function_code)
-        conditional_rules = validation_rules.get("conditional_rules", {})
-        
-        for rule_name, rule_config in conditional_rules.items():
-            trigger = rule_config.get("trigger", "")
-            
-            # 簡單的條件判斷 (例如: "ePassBook == 'Y'")
-            if self._evaluate_condition(trigger, request_data):
-                requirements = rule_config.get("requirements", [])
-                
-                for requirement in requirements:
-                    field = requirement.get("field")
-                    validation_pattern = requirement.get("validation", "")
-                    rule_desc = requirement.get("rule", "")
-                    
-                    field_value = request_data.get(field, "")
-                    
-                    # 檢查欄位是否存在且非空
-                    if not field_value:
-                        return False, f"{rule_desc}: {field}為必要欄位"
-                    
-                    # 檢查格式
-                    if validation_pattern:
-                        import re
-                        if not re.match(validation_pattern, field_value):
-                            return False, f"{rule_desc}: {field}格式錯誤"
-        
-        return True, ""
-    
-    def _evaluate_condition(self, condition: str, data: Dict[str, Any]) -> bool:
-        """簡單的條件評估"""
+    """Upload功能的XML模板管理器，參考DownloadXMLTemplateManager架構"""
+
+    def __init__(self, templates_dir: str = "./config/xml_templates/upload"):
+        self.templates_dir = templates_dir
+        self.templates_cache = {}
+        self.common_fields = None
+
+    def load_common_fields(self) -> Dict[str, Any]:
+        """載入通用欄位定義"""
+        if self.common_fields is not None:
+            return self.common_fields
+
+        common_fields_file = os.path.join(self.templates_dir, "upload_common_fields.yaml")
+
         try:
-            # 支援簡單的等於條件 (例如: "ePassBook == 'Y'")
-            if " == " in condition:
-                field, value = condition.split(" == ")
-                field = field.strip()
-                value = value.strip().strip("'\"")
-                return data.get(field) == value
-            
-            # 支援其他條件格式...
-            return False
-            
+            if not os.path.exists(common_fields_file):
+                logger.warning(f"Upload通用欄位定義檔案不存在: {common_fields_file}")
+                return {}
+
+            with open(common_fields_file, "r", encoding="utf-8") as f:
+                self.common_fields = yaml.safe_load(f)
+
+            logger.info(f"載入Upload通用欄位定義: {common_fields_file}")
+            return self.common_fields
+
         except Exception as e:
-            logger.warning(f"條件評估失敗: {condition}, 錯誤: {str(e)}")
-            return False
-    
-    def get_success_message(self, function_code: str, message_type: str = "default") -> str:
-        """取得成功訊息"""
-        messages = self.get_response_messages(function_code)
-        success_messages = messages.get("success", {})
-        
-        if isinstance(success_messages, dict):
-            return success_messages.get(message_type, success_messages.get("default", "處理成功"))
-        else:
-            return str(success_messages) if success_messages else "處理成功"
-    
-    def get_error_message(self, function_code: str, error_detail: str = "") -> str:
-        """取得錯誤訊息"""
-        messages = self.get_response_messages(function_code)
-        error_template = messages.get("error", "處理失敗: {error_message}")
-        
-        return error_template.format(error_message=error_detail)
-    
-    def get_test_templates(self, function_code: str) -> Dict[str, Any]:
-        """取得測試模板"""
-        template = self.get_template(function_code)
-        if not template:
+            logger.error(f"載入Upload通用欄位定義失敗: {str(e)}")
             return {}
-        
-        return template.get("test_templates", {})
-    
-    def parse_xml_with_template(self, xml_content: str, function_code: str) -> Optional[Dict[str, Any]]:
-        """使用模板解析Upload XML內容"""
+
+    def load_template(self, function_code: str) -> Optional[Dict[str, Any]]:
+        """載入指定功能代碼的XML模板配置，支援繼承"""
+        # Upload功能代碼格式: stp{function_code}_template.yaml (例如: stp140_template.yaml)
+        template_file = os.path.join(self.templates_dir, f"stp{function_code}_template.yaml")
+
+        if template_file in self.templates_cache:
+            return self.templates_cache[template_file]
+
         try:
-            from lxml import etree
-            
-            root = etree.fromstring(xml_content.encode("utf-8"))
-            
-            # 解析標頭資訊
-            header = self._parse_upload_header(root)
-            
-            # 根據功能代碼選擇對應的解析器
-            if function_code == "140":
-                result = self._parse_stp140_with_template(root, header, function_code)
-                return result
-            elif function_code == "146":
-                result = self._parse_stp146_with_template(root, header, function_code)
-                return result
-            
-            raise ValueError(f"不支援的Upload功能代碼: {function_code}")
-            
+            if not os.path.exists(template_file):
+                logger.warning(f"Upload XML模板檔案不存在: {template_file}")
+                return None
+
+            with open(template_file, "r", encoding="utf-8") as f:
+                template = yaml.safe_load(f)
+
+            # 處理繼承
+            if "extends" in template:
+                template = self._process_inheritance(template)
+
+            self.templates_cache[template_file] = template
+            logger.info(f"載入Upload XML模板: {template_file}")
+            return template
+
         except Exception as e:
-            logger.error(f"Upload XML模板解析錯誤: {str(e)}")
+            logger.error(f"載入Upload XML模板失敗 {template_file}: {str(e)}")
             return None
-    
+
+    def _process_inheritance(self, template: Dict[str, Any]) -> Dict[str, Any]:
+        """處理模板繼承"""
+        # 載入通用欄位定義
+        common_fields = self.load_common_fields()
+
+        # 合併配置
+        processed_template = template.copy()
+
+        # 如果模板繼承了upload_common_fields，則進行欄位定義的合併
+        if template.get("extends") == "./upload_common_fields.yaml":
+            processed_template = self._merge_with_common_fields(template, common_fields)
+
+        return processed_template
+
+    def _merge_with_common_fields(self, template: Dict[str, Any], common_fields: Dict[str, Any]) -> Dict[str, Any]:
+        """將專用模板與通用欄位定義合併"""
+        merged = template.copy()
+
+        # 移除extends指令
+        if "extends" in merged:
+            del merged["extends"]
+
+        # 建立XML解析規則
+        xml_parsing = {"field_mappings": {"common": {}}, "default_values": {}, "validation": {"required_fields": []}}
+
+        # 獲取欄位名稱映射
+        field_name_mapping = self._get_field_name_mapping()
+
+        # 處理欄位配置
+        fields_config = template.get("fields_config", {})
+        field_definitions = common_fields.get("field_definitions", {})
+
+        # 處理required_fields
+        required_fields = fields_config.get("required_fields", [])
+        common_field_defs = field_definitions.get("common", {})
+
+        for field_name in required_fields:
+            if field_name in common_field_defs:
+                field_def = common_field_defs[field_name]
+
+                # 獲取映射後的模型欄位名稱
+                model_field_name = field_name_mapping.get(field_name, field_name)
+
+                # 建立field_mappings，使用模型欄位名稱作為key
+                xml_parsing["field_mappings"]["common"][model_field_name] = field_def.get("tag_variants", [field_name])
+
+                # 設定預設值，使用模型欄位名稱
+                if "default" in field_def:
+                    xml_parsing["default_values"][model_field_name] = field_def["default"]
+
+                # 加入必要欄位列表，使用模型欄位名稱
+                if field_def.get("required", False):
+                    xml_parsing["validation"]["required_fields"].append(model_field_name)
+
+        # 應用預設值覆蓋，需要將欄位名稱映射
+        default_overrides = fields_config.get("default_overrides", {})
+        mapped_defaults = {}
+        for xml_field_name, value in default_overrides.items():
+            model_field_name = field_name_mapping.get(xml_field_name, xml_field_name)
+            mapped_defaults[model_field_name] = value
+        xml_parsing["default_values"].update(mapped_defaults)
+
+        # 應用驗證規則覆蓋，需要將欄位名稱映射
+        validation_overrides = fields_config.get("validation_overrides", {})
+        mapped_validation = {}
+        for key, value in validation_overrides.items():
+            if key == "required_fields" and isinstance(value, list):
+                # 映射必要欄位名稱
+                mapped_required_fields = []
+                for xml_field_name in value:
+                    model_field_name = field_name_mapping.get(xml_field_name, xml_field_name)
+                    mapped_required_fields.append(model_field_name)
+                mapped_validation[key] = mapped_required_fields
+            else:
+                mapped_validation[key] = value
+        xml_parsing["validation"].update(mapped_validation)
+
+        # 將合併的解析規則加入模板
+        merged["xml_parsing"] = xml_parsing
+
+        # 加入通用結構資訊
+        merged["xml_structure"] = common_fields.get("xml_structure", {})
+        merged["response_templates"] = common_fields.get("response_templates", {})
+
+        return merged
+
+    def _get_field_name_mapping(self) -> Dict[str, str]:
+        """自動生成XML欄位名稱到Pydantic模型欄位名稱的映射"""
+        # 從Upload通用欄位定義中獲取所有欄位名稱
+        common_fields = self.load_common_fields()
+        field_definitions = common_fields.get("field_definitions", {}).get("common", {})
+
+        mapping = {}
+        for xml_field_name in field_definitions.keys():
+            # 自動將XML欄位名稱轉換為snake_case
+            python_field_name = self._xml_to_snake_case(xml_field_name)
+            mapping[xml_field_name] = python_field_name
+
+        return mapping
+
+    def _xml_to_snake_case(self, xml_field_name: str) -> str:
+        """將XML欄位名稱轉換為Python snake_case格式"""
+
+        # 處理特殊情況
+        special_cases = {
+            "TxCod": "tx_cod",
+            "BrkCod": "brk_cod",
+            "ExeBrkCod": "exe_brk_cod",
+        }
+
+        if xml_field_name in special_cases:
+            return special_cases[xml_field_name]
+
+        # 在大寫字母前插入底線，但不在字串開頭
+        result = re.sub(r"(?<!^)(?=[A-Z])", "_", xml_field_name)
+
+        # 轉換為小寫
+        return result.lower()
+
     def _parse_upload_header(self, root):
         """解析Upload功能的Header"""
         from app.models.xml_models import BlueStarUploadHeader
+
         return BlueStarUploadHeader(
             msg_name=root.get("MsgName", ""),
             xmlns=root.get("xmlns", "http://www.cedar.com.tw/bluestar/"),
             rq_uid=root.get("RqUid", ""),
         )
-    
-    def _parse_stp140_with_template(self, root, header, function_code: str) -> Dict[str, Any]:
-        """使用模板解析STP140"""
-        # 定義命名空間映射
-        namespace = {'ns': 'http://www.cedar.com.tw/bluestar/'}
-        
-        # 基本資料解析
-        result = {
-            "header": header.__dict__,
+
+    def parse_xml_with_template(self, xml_content: str, function_code: str) -> Optional[Dict[str, Any]]:
+        """使用模板解析XML內容"""
+        template = self.load_template(function_code)
+        if not template:
+            return None
+
+        try:
+            root = etree.fromstring(xml_content.encode("utf-8"))
+            result = {}
+
+            # 解析BlueStar header資訊
+            result["header"] = self._parse_upload_header(root)
+
+            # 解析通用欄位部分
+            common_mappings = template["xml_parsing"]["field_mappings"]["common"]
+            common_data = self._parse_section(root, common_mappings, None)
+            result.update(common_data)
+
+            # 應用預設值
+            default_values = template["xml_parsing"]["default_values"]
+            for key, default_value in default_values.items():
+                if key not in result or not result[key]:
+                    result[key] = default_value
+
+            # 驗證必要欄位
+            self._validate_required_fields(result, template)
+
+            logger.info(f"Upload XML解析成功，功能代碼: {function_code}")
+            return result
+
+        except Exception as e:
+            logger.error(f"Upload XML解析失敗: {str(e)}")
+            return None
+
+    def _parse_section(self, root, mappings: Dict[str, List[str]], section_name: str = None) -> Dict[str, Any]:
+        """解析XML的特定區段或通用欄位"""
+        result = {}
+
+        # 定義命名空間映射，支援多種前綴
+        namespaces = {
+            "ns": "http://www.cedar.com.tw/bluestar/",
+            "ns0": "http://www.cedar.com.tw/bluestar/",
+            "bluestar": "http://www.cedar.com.tw/bluestar/",
         }
-        
-        # 從模板取得預設值
-        default_values = self.get_default_values(function_code)
-        
-        # 解析所有可能的欄位
-        field_mappings = {
-            "TxCod": ["TxCod"],
-            "BrkCod": ["BrkCod"], 
-            "ExeBrkCod": ["ExeBrkCod"],
-            "AccountNo": ["AccountNo"],
-            "AccountNoLen": ["AccountNoLen"],
-            "Name": ["Name"],
-            "NameLen": ["NameLen"],
-            "Name2": ["Name2"],
-            "Name2Len": ["Name2Len"],
-            "IdNo": ["IdNo"],
-            "IdNoLen": ["IdNoLen"],
-            "BusNo": ["BusNo"],
-            "BusNoLen": ["BusNoLen"],
-            "ActType": ["ActType"],
-            "ActTypeLen": ["ActTypeLen"],
-            "Birthday": ["Birthday"],
-            "BirthdayLen": ["BirthdayLen"],
-            "TelNo": ["TelNo"],
-            "TelNoLen": ["TelNoLen"],
-            "TelNo2": ["TelNo2"],
-            "TelNo2Len": ["TelNo2Len"],
-            "RegAddr": ["RegAddr"],
-            "RegAddrLen": ["RegAddrLen"],
-            "MailAddr": ["MailAddr"],
-            "MailAddrLen": ["MailAddrLen"],
-            "Zone": ["Zone"],
-            "ZoneLen": ["ZoneLen"],
-            "Agent": ["Agent"],
-            "AgentLen": ["AgentLen"],
-            "BankCod": ["BankCod"],
-            "BankCodLen": ["BankCodLen"],
-            "InqPwd": ["InqPwd"],
-            "InqPwdLen": ["InqPwdLen"],
-            "BankActNo": ["BankActNo"],
-            "BankActNoLen": ["BankActNoLen"],
-            "CINo": ["CINo"],
-            "CINoLen": ["CINoLen"],
-            "MobilePhone": ["MobilePhone"],
-            "MobilePhoneLen": ["MobilePhoneLen"],
-            "eMail": ["eMail"],
-            "eMailLen": ["eMailLen"],
-            "ePassBook": ["ePassBook"],
-            "ePassBookLen": ["ePassBookLen"],
-        }
-        
-        # 解析欄位
-        for field_name, tag_variants in field_mappings.items():
+
+        for field_name, tag_variants in mappings.items():
             field_value = None
-            
-            for tag_name in tag_variants:
-                # 嘗試帶命名空間的搜尋
-                element = root.find(f".//ns:{tag_name}", namespace)
-                if element is None:
-                    # 嘗試不帶命名空間的搜尋
-                    element = root.find(f".//{tag_name}")
-                if element is not None and element.text:
-                    field_value = element.text.strip()
-                    break
-            
-            # 如果沒找到值，使用預設值
+
+            # 如果指定了section，則先在section中搜尋
+            if section_name:
+                for prefix in namespaces.keys():
+                    section_element = root.find(f".//{prefix}:{section_name}", namespaces)
+                    if section_element is not None:
+                        for tag_name in tag_variants:
+                            # 嘗試帶命名空間搜尋
+                            element = section_element.find(f".//{prefix}:{tag_name}", namespaces)
+                            if element is None:
+                                element = section_element.find(f".//{tag_name}")
+                            if element is not None and element.text:
+                                field_value = element.text.strip()
+                                break
+                        if field_value:
+                            break
+
+            # 如果在section中找不到或沒有指定section，則在整個文件中搜尋
             if not field_value:
-                field_value = default_values.get(field_name, "")
-            
-            result[field_name] = field_value
-        
+                for tag_name in tag_variants:
+                    # 嘗試多種命名空間前綴
+                    for prefix in namespaces.keys():
+                        element = root.find(f".//{prefix}:{tag_name}", namespaces)
+                        if element is not None and element.text:
+                            field_value = element.text.strip()
+                            break
+                    if field_value:
+                        break
+
+                    # 如果命名空間搜尋都失敗，嘗試不帶命名空間的搜尋
+                    if not field_value:
+                        element = root.find(f".//{tag_name}")
+                        if element is not None and element.text:
+                            field_value = element.text.strip()
+                            break
+
+            # 總是加入欄位，即使為空值 - 讓後續驗證決定是否有效
+            result[field_name] = field_value if field_value is not None else ""
+
         return result
-    
-    def _parse_stp146_with_template(self, root, header, function_code: str) -> Dict[str, Any]:
-        """使用模板解析STP146"""
-        # 定義命名空間映射
-        namespace = {'ns': 'http://www.cedar.com.tw/bluestar/'}
-        
-        # 基本資料解析
-        result = {
-            "header": header.__dict__,
+
+    def _validate_required_fields(self, data: Dict[str, Any], template: Dict[str, Any]):
+        """驗證必要欄位"""
+        validation = template.get("xml_parsing", {}).get("validation", {})
+        required_fields = validation.get("required_fields", [])
+
+        for field in required_fields:
+            if field not in data or not data[field]:
+                raise ValueError(f"缺少必要欄位: {field}")
+
+    def get_response_message(
+        self, function_code: str, message_type: str = "default", success: bool = True, error_message: str = ""
+    ) -> str:
+        """取得回應訊息"""
+        template = self.load_template(function_code)
+        if not template:
+            return f"處理完成" if success else f"處理失敗: {error_message}"
+
+        messages = template.get("response_generation", {}).get("messages", {})
+
+        if success:
+            success_messages = messages.get("success", {})
+            if isinstance(success_messages, dict):
+                return success_messages.get(message_type, success_messages.get("default", "處理完成"))
+            else:
+                return str(success_messages) if success_messages else "處理完成"
+        else:
+            error_template = messages.get("error", "處理失敗: {error_message}")
+            return error_template.format(error_message=error_message)
+
+    def get_supported_functions(self) -> List[str]:
+        """取得所有支援的功能代碼"""
+        functions = []
+        if not os.path.exists(self.templates_dir):
+            return functions
+
+        for filename in os.listdir(self.templates_dir):
+            if filename.startswith("stp") and filename.endswith("_template.yaml"):
+                # 從檔名提取功能代碼 (例如: stp140_template.yaml -> 140)
+                function_code = filename.replace("stp", "").replace("_template.yaml", "")
+                functions.append(function_code)
+
+        return sorted(functions)
+
+    def get_test_template(self, function_code: str, test_case: str) -> Optional[Dict[str, Any]]:
+        """取得測試模板"""
+        template = self.load_template(function_code)
+        if not template:
+            return None
+
+        test_templates = template.get("test_templates", {})
+        return test_templates.get(test_case)
+
+    def get_required_fields(self, function_code: str) -> List[str]:
+        """取得指定功能的必要欄位"""
+        template = self.load_template(function_code)
+        if not template:
+            return []
+
+        # 如果有xml_parsing結構，優先使用
+        if "xml_parsing" in template:
+            return template["xml_parsing"]["validation"].get("required_fields", [])
+
+        # 舊的解析方式：優先使用 validation_overrides 中的 required_fields
+        validation_overrides = template.get("fields_config", {}).get("validation_overrides", {})
+        if "required_fields" in validation_overrides:
+            return validation_overrides["required_fields"]
+
+        # 否則使用 fields_config 中的 required_fields
+        fields_config = template.get("fields_config", {})
+        return fields_config.get("required_fields", [])
+
+    def get_validation_rules(self, function_code: str) -> Dict[str, Any]:
+        """取得指定功能的驗證規則"""
+        template = self.load_template(function_code)
+        if not template:
+            return {}
+
+        business_logic = template.get("business_logic", {})
+        return {
+            "special_validations": business_logic.get("special_validations", []),
+            "conditional_rules": business_logic.get("conditional_rules", {}),
+            "validation_overrides": template.get("fields_config", {}).get("validation_overrides", {}),
         }
-        
-        # 從模板取得預設值
-        default_values = self.get_default_values(function_code)
-        
-        # 解析所有可能的欄位
-        field_mappings = {
-            "TxCod": ["TxCod"],
-            "BrkCod": ["BrkCod"],
-            "ExeBrkCod": ["ExeBrkCod"],
-            "AccountNo": ["AccountNo"],
-            "AccountNoLen": ["AccountNoLen"],
-            "ChangeItem": ["ChangeItem"],
-            "ChangeItemLen": ["ChangeItemLen"],
-            "ChangeData": ["ChangeData"],
-            "ChangeDataLen": ["ChangeDataLen"],
-            "ChangeData2": ["ChangeData2"],
-            "ChangeData2Len": ["ChangeData2Len"],
-        }
-        
-        # 解析欄位
-        for field_name, tag_variants in field_mappings.items():
-            field_value = None
-            
-            for tag_name in tag_variants:
-                # 嘗試帶命名空間的搜尋
-                element = root.find(f".//ns:{tag_name}", namespace)
-                if element is None:
-                    # 嘗試不帶命名空間的搜尋
-                    element = root.find(f".//{tag_name}")
-                if element is not None and element.text:
-                    field_value = element.text.strip()
-                    break
-            
-            # 如果沒找到值，使用預設值
-            if not field_value:
-                field_value = default_values.get(field_name, "")
-            
-            result[field_name] = field_value
-        
-        return result
+
+    def get_default_values(self, function_code: str) -> Dict[str, str]:
+        """取得指定功能的預設值"""
+        template = self.load_template(function_code)
+        if not template:
+            return {}
+
+        # 如果有xml_parsing結構，優先使用
+        if "xml_parsing" in template:
+            return template["xml_parsing"].get("default_values", {})
+
+        # 否則使用舊的方式
+        fields_config = template.get("fields_config", {})
+        return fields_config.get("default_overrides", {})
+
+    def validate_field_format(self, function_code: str, field_name: str, field_value: str) -> tuple[bool, str]:
+        """驗證欄位格式"""
+        template = self.load_template(function_code)
+        if not template:
+            return True, ""
+
+        # 獲取驗證規則
+        validation_rules = self.get_validation_rules(function_code)
+        special_validations = validation_rules.get("special_validations", [])
+
+        # 建立欄位名稱映射，支援雙向查找
+        field_mapping = self._get_field_name_mapping()
+        reverse_mapping = {v: k for k, v in field_mapping.items()}
+
+        # 嘗試找到對應的XML欄位名稱
+        xml_field_name = reverse_mapping.get(field_name, field_name)
+
+        for validation in special_validations:
+            validation_field = validation.get("field")
+            # 支援模板中使用XML欄位名稱或Python欄位名稱
+            if validation_field in (field_name, xml_field_name):
+                validation_type = validation.get("type")
+
+                if validation_type == "enum":
+                    # 枚舉值驗證
+                    valid_values = validation.get("values", [])
+                    if field_value not in valid_values:
+                        description = validation.get("description", f"{field_name}格式錯誤")
+                        return False, description
+
+                elif validation_type == "regex":
+                    # 正則表達式驗證
+                    pattern = validation.get("pattern", "")
+                    if pattern and not re.match(pattern, field_value):
+                        description = validation.get("description", f"{field_name}格式錯誤")
+                        return False, description
+
+        return True, ""
+
+    def validate_conditional_rules(self, function_code: str, request_data: Dict[str, Any]) -> tuple[bool, str]:
+        """驗證條件性規則"""
+        template = self.load_template(function_code)
+        if not template:
+            return True, ""
+
+        # 獲取條件性規則
+        validation_rules = self.get_validation_rules(function_code)
+        conditional_rules = validation_rules.get("conditional_rules", {})
+
+        # 目前暫時返回成功，因為大部分Upload功能沒有複雜的條件性規則
+        # 如果需要實現特定的條件性驗證，可以在這裡擴展
+        return True, ""

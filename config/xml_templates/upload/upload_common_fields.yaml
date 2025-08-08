@@ -487,6 +487,43 @@ field_definitions:
       type: "string"
       description: "管理者編號"
       
+    # STPB00 專用長度欄位
+    SenderNoLen:
+      tag_variants: ["SenderNoLen", "SENDER_NO_LEN", "sender_no_len"]
+      type: "string"
+      description: "證券商代號長度(16進制)"
+      default: "04"
+      
+    CleanSenderNoLen:
+      tag_variants: ["CleanSenderNoLen", "CLEAN_SENDER_NO_LEN", "clean_sender_no_len"]
+      type: "string"
+      description: "清除保管機構代號長度(16進制)"
+      default: "04"
+      
+    ActSerNoLen:
+      tag_variants: ["ActSerNoLen", "ACT_SER_NO_LEN", "act_ser_no_len"]
+      type: "string"
+      description: "清除交易帳號長度(16進制)"
+      default: "07"
+      
+    RecordNoLen:
+      tag_variants: ["RecordNoLen", "RECORD_NO_LEN", "record_no_len"]
+      type: "string"
+      description: "清除交易編號長度(16進制)"
+      default: "07"
+      
+    RemittanceDateLen:
+      tag_variants: ["RemittanceDateLen", "REMITTANCE_DATE_LEN", "remittance_date_len"]
+      type: "string"
+      description: "資料日期長度(16進制)"
+      default: "07"
+      
+    OperTypeLen:
+      tag_variants: ["OperTypeLen", "OPER_TYPE_LEN", "oper_type_len"]
+      type: "string"
+      description: "清除檔案長度(16進制)"
+      default: "01"
+      
     # STP140 專用欄位
     ePassBookLen:
       tag_variants: ["ePassBookLen", "E_PASS_BOOK_LEN", "e_pass_book_len"]
@@ -500,6 +537,64 @@ field_definitions:
       description: "開立手機存摺"
       validation_pattern: "^[YN]$"
       required_validation: true
+    
+    # STPB01 專用欄位
+    RecCnt:
+      tag_variants: ["RecCnt", "REC_CNT", "rec_cnt"]
+      type: "string"
+      description: "傳輸資料最大筆數"
+      validation_pattern: "^[0-6]$"
+      
+    VerNo:
+      tag_variants: ["VerNo", "VER_NO", "ver_no"]
+      type: "string"
+      description: "版本號"
+      validation_pattern: "^(00|01)$"
+      
+    InpFld:
+      tag_variants: ["InpFld", "INP_FLD", "inp_fld"]
+      type: "string"
+      description: "成交日期+證商代號"
+      validation_pattern: "^[0-9]{11}$"
+      max_length: 11
+      
+    FileDat:
+      tag_variants: ["FileDat", "FILE_DAT", "file_dat"]
+      type: "string"
+      description: "檔案資料"
+      max_length: 1680  # 6筆記錄 × 280位 = 1680位
+      
+    # STP780 專用長度欄位
+    StkShrLen:
+      tag_variants: ["StkShrLen", "STK_SHR_LEN", "stk_shr_len"]
+      type: "string"
+      description: "數額長度(16進制)"
+      default: "0D"
+      
+    BalanceTypeLen:
+      tag_variants: ["BalanceTypeLen", "BALANCE_TYPE_LEN", "balance_type_len"]
+      type: "string"
+      description: "部位類別長度(16進制)"
+      default: "01"
+      
+    TypeLen:
+      tag_variants: ["TypeLen", "TYPE_LEN", "type_len"]
+      type: "string"
+      description: "類別長度(16進制)"
+      default: "01"
+      
+    # STP130 專用長度欄位
+    OutAccountNoLen:
+      tag_variants: ["OutAccountNoLen", "OUT_ACCOUNT_NO_LEN", "out_account_no_len"]
+      type: "string"
+      description: "匯出帳號長度(16進制)"
+      default: "0B"
+      
+    InAccountNoLen:
+      tag_variants: ["InAccountNoLen", "IN_ACCOUNT_NO_LEN", "in_account_no_len"]
+      type: "string"
+      description: "匯入帳號長度(16進制)"
+      default: "0B"
 
 # XML解析的通用規則
 parsing_rules:
