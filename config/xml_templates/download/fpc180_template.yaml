@@ -4,7 +4,7 @@
 # 參考文件: FPC_180_收檔媒體格式說明書.pdf
 
 # 繼承通用欄位定義
-extends: "./common_fields.yaml"
+extends: "./download_common_fields.yaml"
 
 metadata:
   transaction_code: "180"

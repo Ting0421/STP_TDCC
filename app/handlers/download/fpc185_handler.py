@@ -4,7 +4,8 @@ from typing import Any, Dict, Optional
 from loguru import logger
 
 from app.handlers.download.base_handler import BaseHandler
-from app.models.xml_models import APIResponse, FPC185Request
+from app.models.base_xml_model import APIResponse
+from app.models.download_xml_model import FPC185Request
 from app.services.file_matcher import FileMatcherService
 from app.utils.tdcc_naming import TDCCNamingUtils
 from app.utils.timezone import get_current_time

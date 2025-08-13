@@ -6,7 +6,7 @@ import yaml
 from loguru import logger
 from lxml import etree
 
-from app.models.xml_models import BlueStarHeader
+from app.models.download_xml_model import BlueStarDownloadHeader
 
 
 class DownloadXMLTemplateManager:
@@ -22,7 +22,7 @@ class DownloadXMLTemplateManager:
         if self.common_fields is not None:
             return self.common_fields
 
-        common_fields_file = os.path.join(self.templates_dir, "common_fields.yaml")
+        common_fields_file = os.path.join(self.templates_dir, "download_common_fields.yaml")
 
         try:
             if not os.path.exists(common_fields_file):
@@ -76,8 +76,8 @@ class DownloadXMLTemplateManager:
         # 合併配置
         processed_template = template.copy()
 
-        # 如果模板繼承了common_fields，則進行欄位定義的合併
-        if template.get("extends") == "./common_fields.yaml":
+        # 如果模板繼承了download_common_fields，則進行欄位定義的合併
+        if template.get("extends") == "./download_common_fields.yaml":
             processed_template = self._merge_with_common_fields(template, common_fields)
 
         return processed_template
@@ -188,7 +188,7 @@ class DownloadXMLTemplateManager:
     def _parse_header(self, root):
         """解析BlueStar header資訊"""
 
-        return BlueStarHeader(
+        return BlueStarDownloadHeader(
             msg_name=root.get("MsgName", "Auto_FTP"),
             xmlns=root.get("xmlns", "http://www.cedar.com.tw/bluestar/"),
             rq_uid=root.get("RqUid", ""),
@@ -207,6 +207,11 @@ class DownloadXMLTemplateManager:
 
             # 解析BlueStar header資訊
             result["header"] = self._parse_header(root)
+
+            # 檢查模板是否有xml_parsing配置
+            if "xml_parsing" not in template:
+                logger.error(f"模板缺少xml_parsing配置: {function_code}")
+                return None
 
             # 解析通用欄位部分
             common_mappings = template["xml_parsing"]["field_mappings"]["common"]

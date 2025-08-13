@@ -5,7 +5,7 @@ from typing import Any, Dict
 
 from loguru import logger
 
-from app.models.xml_models import APIResponse
+from app.models.base_xml_model import APIResponse
 from app.services.upload_xml_template_manager import UploadXMLTemplateManager
 from app.utils.timezone import get_current_time
 
