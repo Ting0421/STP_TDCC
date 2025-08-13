@@ -6,6 +6,8 @@ import yaml
 from loguru import logger
 from lxml import etree
 
+from app.models.upload_xml_model import BlueStarUploadHeader
+
 
 class UploadXMLTemplateManager:
     """Upload功能的XML模板管理器，參考DownloadXMLTemplateManager架構"""
@@ -186,7 +188,6 @@ class UploadXMLTemplateManager:
 
     def _parse_upload_header(self, root):
         """解析Upload功能的Header"""
-        from app.models.xml_models import BlueStarUploadHeader
 
         return BlueStarUploadHeader(
             msg_name=root.get("MsgName", ""),

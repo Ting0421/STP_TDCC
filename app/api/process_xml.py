@@ -4,7 +4,7 @@ from lxml import etree
 from pydantic import BaseModel
 
 from app.core.handler_factory import HandlerFactory
-from app.models.xml_models import APIResponse
+from app.models.base_xml_model import APIResponse
 from app.services.download_xml_template_manager import DownloadXMLTemplateManager
 from app.services.soap_service import SOAPService
 from app.services.upload_xml_template_manager import UploadXMLTemplateManager
