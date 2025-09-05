@@ -1,0 +1,157 @@
+# STP134 保管機構客戶買進撥轉功能模板
+# 繼承 upload_common_fields.yaml 的通用欄位定義
+
+extends: "./upload_common_fields.yaml"
+
+# STP134 專用欄位配置
+fields_config:
+  # 必要欄位 (基於 stp134.md 的需求)
+  required_fields:
+    - "TxCod"
+    - "BrkCod" 
+    - "ExeBrkCod"
+    - "OutAccountNo"
+    - "InAccountNo"
+    - "StockNo"
+    - "StkShr"
+  
+  # 預設值覆蓋 (針對 STP134 的特定需求)
+  default_overrides:
+    TxCod: "134"
+    OutAccountNoLen: "0B"
+    InAccountNoLen: "0B"
+    StockNoLen: "06"  # 預設6位，但支援4-6位
+    StkShrLen: "0F"   # 預設15位(整數13位+小數2位)，但支援3-15位
+
+  # 驗證規則覆蓋
+  validation_overrides:
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "OutAccountNo", "InAccountNo", "StockNo", "StkShr"]
+
+# 回覆訊息生成設定
+response_generation:
+  messages:
+    success:
+      default: "保管機構客戶買進撥轉處理成功"
+      processed: "保管機構客戶買進撥轉資料已成功處理並記錄"
+    error: "保管機構客戶買進撥轉處理失敗: {error_message}"
+
+# STP134 特定的業務邏輯設定
+business_logic:
+  description: "保管機構客戶買進撥轉"
+  validation_mode: "basic"  # 基本驗證模式，文檔說明無特殊驗證欄位
+  
+  # 特殊驗證規則
+  special_validations:
+    - field: "StockNo" 
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{4,6}$"
+      description: "證券代號格式驗證(4-6位)"
+      error_message: "證券代號必須是4-6位數字或英文字母"
+    
+    - field: "StkShr"
+      type: "regex"
+      pattern: "^[0-9]{1,15}$"
+      description: "數額格式驗證(整數13位+小數2位，共15位以內)"
+      error_message: "數額必須是15位以內的數字(整數13位+小數2位)"
+    
+    - field: "BrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "連線參加人代號格式"
+      error_message: "連線參加人代號必須是4位數字"
+    
+    - field: "ExeBrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "操作參加人代號格式"
+      error_message: "操作參加人代號必須是4位數字"
+    
+    - field: "OutAccountNo"
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{11}$"
+      description: "匯出帳號格式驗證"
+      error_message: "匯出帳號必須是11位數字或英文字母"
+      
+    - field: "InAccountNo"
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{11}$"
+      description: "匯入帳號格式驗證"
+      error_message: "匯入帳號必須是11位數字或英文字母"
+
+  # 業務規則說明
+  business_rules:
+    description: "保管機構客戶買進撥轉功能用於處理保管機構客戶買進證券的撥轉作業"
+    stkShr_format: "整數13位+小數2位，無小數補0，股票以股為單位"
+    stkShr_length_range: "03~0F (3-15位16進制)"
+    stockNo_length_range: "04~06 (4-6位16進制)"
+    validation_note: "根據文檔說明，所有欄位只進行讀取，無特殊驗證欄位要求"
+
+# 測試模板 (用於開發測試)
+test_templates:
+  basic_test:
+    description: "基本保管機構客戶買進撥轉測試"
+    xml_template: |
+      <BlueStar MsgName="134" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-134-001">
+          <TxCod>134</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <OutAccountNoLen>0B</OutAccountNoLen>
+          <OutAccountNo>14801234567</OutAccountNo>
+          <InAccountNoLen>0B</InAccountNoLen>
+          <InAccountNo>14807654321</InAccountNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>2330</StockNo>
+          <StkShrLen>0F</StkShrLen>
+          <StkShr>100000</StkShr>
+      </BlueStar>
+  
+  decimal_amount_test:
+    description: "含小數點數額測試"
+    xml_template: |
+      <BlueStar MsgName="134" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-134-002">
+          <TxCod>134</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <OutAccountNoLen>0B</OutAccountNoLen>
+          <OutAccountNo>14801111111</OutAccountNo>
+          <InAccountNoLen>0B</InAccountNoLen>
+          <InAccountNo>14802222222</InAccountNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>TSM001</StockNo>
+          <StkShrLen>0F</StkShrLen>
+          <StkShr>125025</StkShr>
+      </BlueStar>
+
+  stock_4_digit_test:
+    description: "4位證券代號測試"
+    xml_template: |
+      <BlueStar MsgName="134" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-134-003">
+          <TxCod>134</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <OutAccountNoLen>0B</OutAccountNoLen>
+          <OutAccountNo>14803333333</OutAccountNo>
+          <InAccountNoLen>0B</InAccountNoLen>
+          <InAccountNo>14804444444</InAccountNo>
+          <StockNoLen>04</StockNoLen>
+          <StockNo>1234</StockNo>
+          <StkShrLen>08</StkShrLen>
+          <StkShr>50000</StkShr>
+      </BlueStar>
+
+  minimum_length_test:
+    description: "最小長度測試(3位數額)"
+    xml_template: |
+      <BlueStar MsgName="134" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-134-004">
+          <TxCod>134</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <OutAccountNoLen>0B</OutAccountNoLen>
+          <OutAccountNo>14805555555</OutAccountNo>
+          <InAccountNoLen>0B</InAccountNoLen>
+          <InAccountNo>14806666666</InAccountNo>
+          <StockNoLen>04</StockNoLen>
+          <StockNo>5678</StockNo>
+          <StkShrLen>03</StkShrLen>
+          <StkShr>100</StkShr>
+      </BlueStar>

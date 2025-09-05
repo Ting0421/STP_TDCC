@@ -1,0 +1,120 @@
+# STP166 存券交易日結資料總結功能模板
+# 繼承 upload_common_fields.yaml 的通用欄位定義
+
+extends: "./upload_common_fields.yaml"
+
+# STP166 專用欄位配置
+fields_config:
+  # 必要欄位 (基於 stp166.md 的需求)
+  required_fields:
+    - "TxCod"
+    - "BrkCod" 
+    - "ExeBrkCod"
+    - "BrokerNo"
+  
+  # 預設值覆蓋 (針對 STP166 的特定需求)
+  default_overrides:
+    TxCod: "166"
+    BrokerNoLen: "04"
+
+  # 驗證規則覆蓋
+  validation_overrides:
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "BrokerNo"]
+
+# 回覆訊息生成設定
+response_generation:
+  messages:
+    success:
+      default: "存券交易日結資料總結處理成功"
+      processed: "存券交易日結資料已成功處理並總結"
+      completed: "日結資料總結作業已完成"
+    error: "存券交易日結資料總結處理失敗: {error_message}"
+
+# STP166 特定的業務邏輯設定
+business_logic:
+  description: "存券交易日結資料總結"
+  validation_mode: "basic"  # 基本驗證模式，根據文檔說明只需要讀取
+  
+  # 特殊驗證規則
+  special_validations:
+    - field: "BrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "連線參加人代號格式"
+      error_message: "連線參加人代號必須是4位數字"
+    
+    - field: "ExeBrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "操作參加人代號格式"
+      error_message: "操作參加人代號必須是4位數字"
+    
+    - field: "BrokerNo"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "證券商代號格式驗證"
+      error_message: "證券商代號必須是4位數字"
+
+  # 業務規則說明
+  business_rules:
+    purpose: "存券交易日結資料總結作業"
+    description: "處理證券商的存券交易日結資料總結請求"
+    validation_note: "根據文檔說明，所有欄位只進行讀取，無特殊驗證項目"
+    processing_type: "summary_generation"
+    
+    data_fields:
+      TxCod:
+        name: "交易代號"
+        description: "此交易為 166"
+        fixed_value: "166"
+      BrkCod:
+        name: "連線參加人代號"
+        description: "連線參加人代號(總公司)"
+        format: "4位數字"
+      ExeBrkCod:
+        name: "操作參加人代號"
+        description: "操作參加人代號"
+        format: "4位數字"
+      BrokerNoLen:
+        name: "證券商代號長度"
+        description: "以16進制表示"
+        fixed_value: "04"
+      BrokerNo:
+        name: "證券商代號"
+        description: "證券商代號"
+        format: "4位數字"
+
+# 測試模板 (用於開發測試)
+test_templates:
+  basic_summary_test:
+    description: "基本存券交易日結總結測試"
+    xml_template: |
+      <BlueStar MsgName="166" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-166-001">
+          <TxCod>166</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>1480</BrokerNo>
+      </BlueStar>
+
+  different_broker_test:
+    description: "不同證券商日結總結測試"
+    xml_template: |
+      <BlueStar MsgName="166" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-166-002">
+          <TxCod>166</TxCod>
+          <BrkCod>9999</BrkCod>
+          <ExeBrkCod>9999</ExeBrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>9999</BrokerNo>
+      </BlueStar>
+
+  validation_test:
+    description: "欄位驗證測試"
+    xml_template: |
+      <BlueStar MsgName="166" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-166-003">
+          <TxCod>166</TxCod>
+          <BrkCod>1234</BrkCod>
+          <ExeBrkCod>5678</ExeBrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>1234</BrokerNo>
+      </BlueStar>

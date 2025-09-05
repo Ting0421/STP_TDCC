@@ -1,0 +1,142 @@
+# STP153 證券解圈功能模板
+# 繼承 upload_common_fields.yaml 的通用欄位定義
+
+extends: "./upload_common_fields.yaml"
+
+# STP153 專用欄位配置
+fields_config:
+  # 必要欄位 (基於 stp153.md 的需求)
+  required_fields:
+    - "TxCod"
+    - "BrkCod" 
+    - "ExeBrkCod"
+    - "AccountNo"
+    - "StockNo"
+    - "StkShr"
+    - "Type"
+  
+  # 預設值覆蓋 (針對 STP153 的特定需求)
+  default_overrides:
+    TxCod: "153"
+    AccountNoLen: "0B"
+    StockNoLen: "06"  # 預設6位，但支援4-6位
+    StkShrLen: "0D"
+    TypeLen: "01"
+
+  # 驗證規則覆蓋
+  validation_overrides:
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "AccountNo", "StockNo", "StkShr", "Type"]
+
+# 回覆訊息生成設定
+response_generation:
+  messages:
+    success:
+      default: "證券解圈處理成功"
+      processed: "證券解圈資料已成功處理並記錄"
+    error: "證券解圈處理失敗: {error_message}"
+
+# STP153 特定的業務邏輯設定
+business_logic:
+  description: "證券解圈"
+  validation_mode: "strict"  # 嚴格驗證模式
+  
+  # 特殊驗證規則
+  special_validations:
+    - field: "Type"
+      type: "enum"
+      values: ["0", "1", "4", "A", "B", "C"]
+      description: "交易類別驗證"
+      error_message: "交易類別必須是 0,1,4,A,B,C 之一"
+    
+    - field: "StockNo" 
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{4,6}$"
+      description: "證券代號格式驗證(4-6位)"
+      error_message: "證券代號必須是4-6位數字或英文字母"
+    
+    - field: "StkShr"
+      type: "regex"
+      pattern: "^[0-9]{1,13}$"
+      description: "數額格式驗證(整數13位以內)"
+      error_message: "數額必須是13位以內的整數"
+    
+    - field: "BrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "連線參加人代號格式"
+      error_message: "連線參加人代號必須是4位數字"
+    
+    - field: "ExeBrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "操作參加人代號格式"
+      error_message: "操作參加人代號必須是4位數字"
+    
+    - field: "AccountNo"
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{11}$"
+      description: "帳號格式驗證"
+      error_message: "帳號必須是11位數字或英文字母"
+
+  # 業務規則說明
+  business_rules:
+    type_definitions:
+      "0": "集中/櫃檯/鉅額普通賣出預收交易(T+2 日交割)"
+      "1": "集中/櫃檯/鉅額借券賣出預收交易(T+2 日交割)"
+      "4": "借券控管"
+      "A": "證金標借"
+      "B": "證金議借"
+      "C": "證金/天然災害標購(T 日交割)"
+
+# 測試模板 (用於開發測試)
+test_templates:
+  basic_test:
+    description: "基本證券解圈測試"
+    xml_template: |
+      <BlueStar MsgName="153" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-153-001">
+          <TxCod>153</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14801234567</AccountNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>2330</StockNo>
+          <StkShrLen>0D</StkShrLen>
+          <StkShr>1000</StkShr>
+          <TypeLen>01</TypeLen>
+          <Type>0</Type>
+      </BlueStar>
+  
+  type_a_test:
+    description: "證金標借測試"
+    xml_template: |
+      <BlueStar MsgName="153" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-153-002">
+          <TxCod>153</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14801234567</AccountNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>TSM001</StockNo>
+          <StkShrLen>0D</StkShrLen>
+          <StkShr>5000</StkShr>
+          <TypeLen>01</TypeLen>
+          <Type>A</Type>
+      </BlueStar>
+
+  stock_6_digit_test:
+    description: "6位證券代號測試"
+    xml_template: |
+      <BlueStar MsgName="153" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-153-003">
+          <TxCod>153</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14801234567</AccountNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>A12345</StockNo>
+          <StkShrLen>0D</StkShrLen>
+          <StkShr>2500</StkShr>
+          <TypeLen>01</TypeLen>
+          <Type>4</Type>
+      </BlueStar>

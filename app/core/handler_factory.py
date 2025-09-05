@@ -19,12 +19,21 @@ from app.handlers.download.fpcK17_handler import FPCK17Handler
 # Upload功能處理器
 from app.handlers.upload.base_upload_handler import BaseUploadHandler
 from app.handlers.upload.stp130_handler import STP130Handler
+from app.handlers.upload.stp134_handler import STP134Handler
 from app.handlers.upload.stp140_handler import STP140Handler
 from app.handlers.upload.stp146_handler import STP146Handler
 from app.handlers.upload.stp152_handler import STP152Handler
+from app.handlers.upload.stp153_handler import STP153Handler
+from app.handlers.upload.stp155_handler import STP155Handler
+from app.handlers.upload.stp156_handler import STP156Handler
+from app.handlers.upload.stp157_handler import STP157Handler
+from app.handlers.upload.stp166_handler import STP166Handler
+from app.handlers.upload.stp169_handler import STP169Handler
+from app.handlers.upload.stp425_handler import STP425Handler
 from app.handlers.upload.stp780_handler import STP780Handler
 from app.handlers.upload.stpB00_handler import STPB00Handler
 from app.handlers.upload.stpB01_handler import STPB01Handler
+from app.handlers.upload.stpA50_handler import STPA50Handler
 
 
 class HandlerFactory:
@@ -47,12 +56,21 @@ class HandlerFactory:
     # 要求檔案功能處理器 (Upload功能)
     _upload_handlers: Dict[str, Type[BaseUploadHandler]] = {
         "130": STP130Handler,
+        "134": STP134Handler,
         "140": STP140Handler,
         "146": STP146Handler,
         "152": STP152Handler,
+        "153": STP153Handler,
+        "155": STP155Handler,
+        "156": STP156Handler,
+        "157": STP157Handler,
+        "166": STP166Handler,
+        "169": STP169Handler,
+        "425": STP425Handler,
         "780": STP780Handler,
         "B00": STPB00Handler,
         "B01": STPB01Handler,
+        "A50": STPA50Handler,
     }
 
     @classmethod

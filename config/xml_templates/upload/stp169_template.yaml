@@ -1,0 +1,137 @@
+# STP169 存券交易日結資料總結重開功能模板
+# 繼承 upload_common_fields.yaml 的通用欄位定義
+
+extends: "./upload_common_fields.yaml"
+
+# STP169 專用欄位配置
+fields_config:
+  # 必要欄位 (基於 stp169.md 的需求)
+  required_fields:
+    - "TxCod"
+    - "BrkCod" 
+    - "ExeBrkCod"
+    - "BrokerNo"
+  
+  # 預設值覆蓋 (針對 STP169 的特定需求)
+  default_overrides:
+    TxCod: "169"
+    BrokerNoLen: "04"
+
+  # 驗證規則覆蓋
+  validation_overrides:
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "BrokerNo"]
+
+# 回覆訊息生成設定
+response_generation:
+  messages:
+    success:
+      default: "存券交易日結資料總結重開處理成功"
+      processed: "存券交易日結資料重開已成功處理"
+      completed: "日結資料總結重開作業已完成"
+    error: "存券交易日結資料總結重開處理失敗: {error_message}"
+
+# STP169 特定的業務邏輯設定
+business_logic:
+  description: "存券交易日結資料總結重開"
+  validation_mode: "basic"  # 基本驗證模式，根據文檔說明只需要讀取
+  
+  # 特殊驗證規則
+  special_validations:
+    - field: "BrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "連線參加人代號格式"
+      error_message: "連線參加人代號必須是4位數字"
+    
+    - field: "ExeBrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "操作參加人代號格式"
+      error_message: "操作參加人代號必須是4位數字"
+    
+    - field: "BrokerNo"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "證券商代號格式驗證"
+      error_message: "證券商代號必須是4位數字"
+
+  # 業務規則說明
+  business_rules:
+    purpose: "存券交易日結資料總結重開作業"
+    description: "處理證券商的存券交易日結資料總結重開請求"
+    validation_note: "根據文檔說明，所有欄位只進行讀取，無特殊驗證項目"
+    processing_type: "summary_reopen"
+    relation_to_166: "與STP166功能相關，用於重新開啟已關閉的日結總結作業"
+    
+    data_fields:
+      TxCod:
+        name: "交易代號"
+        description: "此交易為 169"
+        fixed_value: "169"
+      BrkCod:
+        name: "連線參加人代號"
+        description: "連線參加人代號(總公司)"
+        format: "4位數字"
+      ExeBrkCod:
+        name: "操作參加人代號"
+        description: "操作參加人代號"
+        format: "4位數字"
+      BrokerNoLen:
+        name: "證券商代號長度"
+        description: "以16進制表示"
+        fixed_value: "04"
+      BrokerNo:
+        name: "證券商代號"
+        description: "證券商代號"
+        format: "4位數字"
+
+    operational_difference:
+      from_166: "STP166為總結作業，STP169為總結重開作業"
+      purpose: "允許重新處理已完成的日結總結，用於修正或重新計算"
+      use_case: "當日結總結需要重新處理時使用"
+
+# 測試模板 (用於開發測試)
+test_templates:
+  basic_reopen_test:
+    description: "基本存券交易日結總結重開測試"
+    xml_template: |
+      <BlueStar MsgName="169" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-169-001">
+          <TxCod>169</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>1480</BrokerNo>
+      </BlueStar>
+
+  different_broker_reopen_test:
+    description: "不同證券商日結總結重開測試"
+    xml_template: |
+      <BlueStar MsgName="169" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-169-002">
+          <TxCod>169</TxCod>
+          <BrkCod>9999</BrkCod>
+          <ExeBrkCod>9999</ExeBrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>9999</BrokerNo>
+      </BlueStar>
+
+  validation_test:
+    description: "欄位驗證測試"
+    xml_template: |
+      <BlueStar MsgName="169" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-169-003">
+          <TxCod>169</TxCod>
+          <BrkCod>1234</BrkCod>
+          <ExeBrkCod>5678</ExeBrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>1234</BrokerNo>
+      </BlueStar>
+
+  reopen_scenario_test:
+    description: "重開作業情境測試"
+    xml_template: |
+      <BlueStar MsgName="169" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-169-004">
+          <TxCod>169</TxCod>
+          <BrkCod>8888</BrkCod>
+          <ExeBrkCod>8888</ExeBrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>8888</BrokerNo>
+      </BlueStar>

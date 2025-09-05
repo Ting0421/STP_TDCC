@@ -1,0 +1,128 @@
+# STP155 解約/未簽約帳戶註銷功能模板
+# 繼承 upload_common_fields.yaml 的通用欄位定義
+
+extends: "./upload_common_fields.yaml"
+
+# STP155 專用欄位配置
+fields_config:
+  # 必要欄位 (基於 stp155.md 的需求)
+  required_fields:
+    - "TxCod"
+    - "BrkCod" 
+    - "ExeBrkCod"
+    - "AccountNo"
+    - "OperType"
+  
+  # 預設值覆蓋 (針對 STP155 的特定需求)
+  default_overrides:
+    TxCod: "155"
+    AccountNoLen: "0B"
+    OperTypeLen: "01"
+
+  # 驗證規則覆蓋
+  validation_overrides:
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "AccountNo", "OperType"]
+
+# 回覆訊息生成設定
+response_generation:
+  messages:
+    success:
+      default: "解約/未簽約帳戶註銷處理成功"
+      cancellation: "帳戶解約處理成功"
+      unsigned_closure: "未簽約帳戶註銷處理成功"
+    error: "解約/未簽約帳戶註銷處理失敗: {error_message}"
+
+# STP155 特定的業務邏輯設定
+business_logic:
+  description: "解約/未簽約帳戶註銷"
+  validation_mode: "strict"  # 嚴格驗證模式，需驗證OperType
+  
+  # 特殊驗證規則
+  special_validations:
+    - field: "OperType"
+      type: "enum"
+      values: ["1", "2"]
+      description: "作業類別驗證"
+      error_message: "作業類別必須是 1(解約) 或 2(未簽約帳號註銷)"
+    
+    - field: "BrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "連線參加人代號格式"
+      error_message: "連線參加人代號必須是4位數字"
+    
+    - field: "ExeBrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "操作參加人代號格式"
+      error_message: "操作參加人代號必須是4位數字"
+    
+    - field: "AccountNo"
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{11}$"
+      description: "帳號格式驗證"
+      error_message: "帳號必須是11位數字或英文字母"
+
+  # 業務規則說明
+  business_rules:
+    operation_types:
+      "1": "解約"
+      "2": "未簽約帳號註銷"
+    validation_note: "根據文檔說明，所有欄位只進行讀取，只對OperType進行驗證"
+    operation_description:
+      "1": "處理客戶主動申請解約的帳戶註銷作業"
+      "2": "處理未完成簽約流程的帳戶註銷作業"
+
+# 測試模板 (用於開發測試)
+test_templates:
+  cancellation_test:
+    description: "帳戶解約測試"
+    xml_template: |
+      <BlueStar MsgName="155" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-155-001">
+          <TxCod>155</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14801234567</AccountNo>
+          <OperTypeLen>01</OperTypeLen>
+          <OperType>1</OperType>
+      </BlueStar>
+  
+  unsigned_closure_test:
+    description: "未簽約帳戶註銷測試"
+    xml_template: |
+      <BlueStar MsgName="155" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-155-002">
+          <TxCod>155</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14807654321</AccountNo>
+          <OperTypeLen>01</OperTypeLen>
+          <OperType>2</OperType>
+      </BlueStar>
+
+  different_broker_test:
+    description: "不同證商代號測試"
+    xml_template: |
+      <BlueStar MsgName="155" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-155-003">
+          <TxCod>155</TxCod>
+          <BrkCod>1234</BrkCod>
+          <ExeBrkCod>1234</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>12345678901</AccountNo>
+          <OperTypeLen>01</OperTypeLen>
+          <OperType>1</OperType>
+      </BlueStar>
+
+  alphanumeric_account_test:
+    description: "英數混合帳號測試"
+    xml_template: |
+      <BlueStar MsgName="155" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-155-004">
+          <TxCod>155</TxCod>
+          <BrkCod>5678</BrkCod>
+          <ExeBrkCod>5678</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>5678ABC1234</AccountNo>
+          <OperTypeLen>01</OperTypeLen>
+          <OperType>2</OperType>
+      </BlueStar>

@@ -1,0 +1,229 @@
+# STP156 保管機構往來登記功能模板
+# 繼承 upload_common_fields.yaml 的通用欄位定義
+
+extends: "./upload_common_fields.yaml"
+
+# STP156 專用欄位配置
+fields_config:
+  # 必要欄位 (基於 stp156.md 的需求)
+  required_fields:
+    - "TxCod"
+    - "BrkCod" 
+    - "ExeBrkCod"
+    - "AccountNo"
+    - "Name"
+    - "IdNo"
+  
+  # 預設值覆蓋 (針對 STP156 的特定需求)
+  default_overrides:
+    TxCod: "156"
+    AccountNoLen: "0B"
+    NameLen: "C8"
+    Name2Len: "C8"
+    IdNoLen: "0A"
+    BusNoLen: "08"
+    ActTypeLen: "02"
+    BirthdayLen: "08"
+    TelNoLen: "14"
+    RegAddrLen: "9C"
+    MailAddrLen: "9C"
+    AgentLen: "24"
+    BankingAccountNoLen: "0B"
+    CINoLen: "08"
+    BankCodLen: "04"
+
+  # 驗證規則覆蓋
+  validation_overrides:
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "AccountNo", "Name", "IdNo"]
+
+# 回覆訊息生成設定
+response_generation:
+  messages:
+    success:
+      default: "保管機構往來登記處理成功"
+      processed: "保管機構往來登記資料已成功處理並記錄"
+      registered: "保管機構往來關係已成功建立"
+    error: "保管機構往來登記處理失敗: {error_message}"
+
+# STP156 特定的業務邏輯設定
+business_logic:
+  description: "保管機構往來登記"
+  validation_mode: "basic"  # 基本驗證模式，文檔說明無特殊驗證欄位
+  
+  # 特殊驗證規則
+  special_validations:
+    - field: "BrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "連線參加人代號格式"
+      error_message: "連線參加人代號必須是4位數字"
+    
+    - field: "ExeBrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "操作參加人代號格式"
+      error_message: "操作參加人代號必須是4位數字"
+    
+    - field: "AccountNo"
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{11}$"
+      description: "開戶帳號格式驗證"
+      error_message: "開戶帳號必須是11位數字或英文字母"
+      
+    - field: "Name"
+      type: "length"
+      max_length: 50
+      description: "戶名長度驗證(UTF-8全形50字)"
+      error_message: "戶名不能超過50個字符"
+      
+    - field: "Name2"
+      type: "length"
+      max_length: 50
+      description: "戶名2長度驗證(UTF-8全形50字)"
+      error_message: "戶名2不能超過50個字符"
+      
+    - field: "IdNo"
+      type: "regex"
+      pattern: "^[A-Z][0-9]{9}$"
+      description: "身分證統一編號格式驗證"
+      error_message: "身分證統一編號格式錯誤(應為1個英文字母+9個數字)"
+      
+    - field: "BusNo"
+      type: "regex"
+      pattern: "^[0-9]{8}$"
+      description: "營利事業統一編號格式驗證"
+      error_message: "營利事業統一編號必須是8位數字"
+      
+    - field: "ActType"
+      type: "regex"
+      pattern: "^[0-9]{2}$"
+      description: "戶別格式驗證"
+      error_message: "戶別必須是2位數字"
+      
+    - field: "Birthday"
+      type: "regex"
+      pattern: "^[01][0-9]{7}$"
+      description: "設立日期格式驗證"
+      error_message: "設立日期格式錯誤(應為8位，格式：0/1+YYYMMDD)"
+      
+    - field: "RegAddr"
+      type: "length"
+      max_length: 39
+      description: "戶籍地址長度驗證(UTF-8全形39字)"
+      error_message: "戶籍地址不能超過39個字符"
+      
+    - field: "MailAddr"
+      type: "length"
+      max_length: 39
+      description: "通訊地址長度驗證(UTF-8全形39字)"
+      error_message: "通訊地址不能超過39個字符"
+      
+    - field: "Agent"
+      type: "length"
+      max_length: 9
+      description: "法定代理人長度驗證(UTF-8全形9字)"
+      error_message: "法定代理人不能超過9個字符"
+      
+    - field: "BankingAccountNo"
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{11}$"
+      description: "保管劃撥帳號格式驗證"
+      error_message: "保管劃撥帳號必須是11位數字或英文字母"
+      
+    - field: "CINo"
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{8}$"
+      description: "投信投顧代號格式驗證"
+      error_message: "投信投顧代號必須是8位數字或英文字母"
+      
+    - field: "BankCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "證金代號格式驗證"
+      error_message: "證金代號必須是4位數字"
+
+  # 業務規則說明
+  business_rules:
+    description: "保管機構往來登記功能用於建立保管機構與客戶之間的往來關係"
+    validation_note: "根據文檔說明，所有欄位只進行讀取，無特殊驗證欄位要求"
+    field_notes:
+      birthday: "設立日期格式為 0/1(民國/前) + 民國年YYYMMDD"
+      name_encoding: "戶名使用UTF-8編碼，支援全形50字"
+      address_encoding: "地址使用UTF-8編碼，支援全形39字"
+      agent_encoding: "法定代理人使用UTF-8編碼，支援全形9字"
+
+# 測試模板 (用於開發測試)
+test_templates:
+  individual_customer_test:
+    description: "個人客戶保管機構往來登記測試"
+    xml_template: |
+      <BlueStar MsgName="156" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-156-001">
+          <TxCod>156</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14801234567</AccountNo>
+          <NameLen>C8</NameLen>
+          <Name>測試個人客戶</Name>
+          <Name2Len>C8</Name2Len>
+          <Name2>測試個人客戶2</Name2>
+          <IdNoLen>0A</IdNoLen>
+          <IdNo>A123456789</IdNo>
+          <BusNoLen>08</BusNoLen>
+          <BusNo>12345678</BusNo>
+          <ActTypeLen>02</ActTypeLen>
+          <ActType>01</ActType>
+          <BirthdayLen>08</BirthdayLen>
+          <Birthday>08001010</Birthday>
+          <TelNoLen>14</TelNoLen>
+          <TelNo>02-12345678</TelNo>
+          <RegAddrLen>9C</RegAddrLen>
+          <RegAddr>台北市中正區重慶南路一段</RegAddr>
+          <MailAddrLen>9C</MailAddrLen>
+          <MailAddr>台北市中正區重慶南路一段</MailAddr>
+          <AgentLen>24</AgentLen>
+          <Agent>法定代理人</Agent>
+          <BankingAccountNoLen>0B</BankingAccountNoLen>
+          <BankingAccountNo>14800000001</BankingAccountNo>
+          <CINoLen>08</CINoLen>
+          <CINo>CI123456</CINo>
+          <BankCodLen>04</BankCodLen>
+          <BankCod>1480</BankCod>
+      </BlueStar>
+
+  corporate_customer_test:
+    description: "法人客戶保管機構往來登記測試"
+    xml_template: |
+      <BlueStar MsgName="156" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-156-002">
+          <TxCod>156</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14807654321</AccountNo>
+          <NameLen>C8</NameLen>
+          <Name>測試企業股份有限公司</Name>
+          <Name2Len>C8</Name2Len>
+          <Name2>測試企業股份有限公司</Name2>
+          <IdNoLen>0A</IdNoLen>
+          <IdNo>B987654321</IdNo>
+          <BusNoLen>08</BusNoLen>
+          <BusNo>87654321</BusNo>
+          <ActTypeLen>02</ActTypeLen>
+          <ActType>02</ActType>
+          <BirthdayLen>08</BirthdayLen>
+          <Birthday>09001201</Birthday>
+          <TelNoLen>14</TelNoLen>
+          <TelNo>02-87654321</TelNo>
+          <RegAddrLen>9C</RegAddrLen>
+          <RegAddr>台北市信義區信義路五段</RegAddr>
+          <MailAddrLen>9C</MailAddrLen>
+          <MailAddr>台北市信義區信義路五段</MailAddr>
+          <AgentLen>24</AgentLen>
+          <Agent>董事長</Agent>
+          <BankingAccountNoLen>0B</BankingAccountNoLen>
+          <BankingAccountNo>14800000002</BankingAccountNo>
+          <CINoLen>08</CINoLen>
+          <CINo>CI654321</CINo>
+          <BankCodLen>04</BankCodLen>
+          <BankCod>1480</BankCod>
+      </BlueStar>

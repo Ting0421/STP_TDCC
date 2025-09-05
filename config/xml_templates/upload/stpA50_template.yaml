@@ -1,0 +1,213 @@
+# STPA50 賣出數額控管解除功能模板
+# 繼承 upload_common_fields.yaml 的通用欄位定義
+
+extends: "./upload_common_fields.yaml"
+
+# STPA50 專用欄位配置
+fields_config:
+  # 必要欄位 (基於 stpA50.md 的需求)
+  required_fields:
+    - "TxCod"
+    - "BrkCod" 
+    - "ExeBrkCod"
+    - "AccountNo"
+    - "StockNo"
+    - "Type"
+    - "StkShr"
+  
+  # 預設值覆蓋 (針對 STPA50 的特定需求)
+  default_overrides:
+    TxCod: "A50"
+    AccountNoLen: "0B"
+    StockNoLen: "06"  # 預設為6位，實際可為04~06
+    TypeLen: "01"
+    StkShrLen: "0D"
+
+  # 驗證規則覆蓋
+  validation_overrides:
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "AccountNo", "StockNo", "Type", "StkShr"]
+
+# 回覆訊息生成設定
+response_generation:
+  messages:
+    success:
+      default: "賣出數額控管解除處理成功"
+      processed: "賣出數額控管解除已成功處理"
+      completed: "數額控管解除作業已完成"
+    error: "賣出數額控管解除處理失敗: {error_message}"
+
+# STPA50 特定的業務邏輯設定
+business_logic:
+  description: "賣出數額控管解除"
+  validation_mode: "strict"  # 嚴格驗證模式，需驗證Type欄位
+  
+  # 特殊驗證規則
+  special_validations:
+    - field: "BrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "連線參加人代號格式"
+      error_message: "連線參加人代號必須是4位數字"
+    
+    - field: "ExeBrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "操作參加人代號格式"
+      error_message: "操作參加人代號必須是4位數字"
+    
+    - field: "AccountNo"
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{11}$"
+      description: "帳號格式驗證"
+      error_message: "帳號必須是11位數字或英文字母"
+    
+    - field: "StockNo"
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{4,6}$"
+      description: "證券代號格式驗證"
+      error_message: "證券代號必須是4-6位數字或英文字母"
+    
+    - field: "Type"
+      type: "enum"
+      values: ["0", "1"]
+      description: "解除類別驗證"
+      error_message: "解除類別必須是 0(一般部位) 或 1(借券部位)"
+    
+    - field: "StkShr"
+      type: "regex"
+      pattern: "^[0-9]{1,13}$"
+      description: "數額格式驗證"
+      error_message: "數額必須是1-13位整數"
+
+  # 業務規則說明
+  business_rules:
+    purpose: "賣出數額控管解除作業"
+    description: "處理證券帳戶的賣出數額控管解除請求"
+    validation_note: "根據文檔說明，所有欄位只進行讀取，只對Type欄位進行驗證"
+    processing_type: "control_removal"
+    
+    data_fields:
+      TxCod:
+        name: "交易代號"
+        description: "此交易為 A50"
+        fixed_value: "A50"
+      BrkCod:
+        name: "連線參加人代號"
+        description: "連線參加人代號(總公司)"
+        format: "4位數字"
+      ExeBrkCod:
+        name: "操作參加人代號"
+        description: "操作參加人代號"
+        format: "4位數字"
+      AccountNoLen:
+        name: "帳號長度"
+        description: "以16進制表示"
+        fixed_value: "0B"
+      AccountNo:
+        name: "帳號"
+        description: "帳號"
+        format: "11位數字或英文字母"
+      StockNoLen:
+        name: "證券代號長度"
+        description: "以16進制表示，04~06"
+        range: "04-06"
+      StockNo:
+        name: "證券代號"
+        description: "證券代號"
+        format: "4-6位數字或英文字母"
+      TypeLen:
+        name: "解除類別長度"
+        description: "以16進制表示"
+        fixed_value: "01"
+      Type:
+        name: "解除類別"
+        description: "解除類別"
+        values:
+          "0": "一般部位"
+          "1": "借券部位"
+      StkShrLen:
+        name: "數額長度"
+        description: "以16進制表示"
+        fixed_value: "0D"
+      StkShr:
+        name: "數額"
+        description: "數額"
+        format: "整數13位"
+
+    type_mapping:
+      "0":
+        name: "一般部位"
+        description: "解除一般部位的賣出數額控管"
+      "1":
+        name: "借券部位"
+        description: "解除借券部位的賣出數額控管"
+
+# 測試模板 (用於開發測試)
+test_templates:
+  general_position_test:
+    description: "一般部位控管解除測試"
+    xml_template: |
+      <BlueStar MsgName="A50" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-A50-001">
+          <TxCod>A50</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14801234567</AccountNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>2330</StockNo>
+          <TypeLen>01</TypeLen>
+          <Type>0</Type>
+          <StkShrLen>0D</StkShrLen>
+          <StkShr>1000</StkShr>
+      </BlueStar>
+
+  lending_position_test:
+    description: "借券部位控管解除測試"
+    xml_template: |
+      <BlueStar MsgName="A50" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-A50-002">
+          <TxCod>A50</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14807654321</AccountNo>
+          <StockNoLen>04</StockNoLen>
+          <StockNo>1234</StockNo>
+          <TypeLen>01</TypeLen>
+          <Type>1</Type>
+          <StkShrLen>0D</StkShrLen>
+          <StkShr>500</StkShr>
+      </BlueStar>
+
+  large_amount_test:
+    description: "大額數量控管解除測試"
+    xml_template: |
+      <BlueStar MsgName="A50" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-A50-003">
+          <TxCod>A50</TxCod>
+          <BrkCod>9999</BrkCod>
+          <ExeBrkCod>9999</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>99991111111</AccountNo>
+          <StockNoLen>05</StockNoLen>
+          <StockNo>12345</StockNo>
+          <TypeLen>01</TypeLen>
+          <Type>0</Type>
+          <StkShrLen>0D</StkShrLen>
+          <StkShr>9999999999999</StkShr>
+      </BlueStar>
+
+  validation_test:
+    description: "欄位驗證測試"
+    xml_template: |
+      <BlueStar MsgName="A50" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-A50-004">
+          <TxCod>A50</TxCod>
+          <BrkCod>8888</BrkCod>
+          <ExeBrkCod>7777</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>88887777777</AccountNo>
+          <StockNoLen>06</StockNoLen>
+          <StockNo>ABC123</StockNo>
+          <TypeLen>01</TypeLen>
+          <Type>1</Type>
+          <StkShrLen>0D</StkShrLen>
+          <StkShr>123456</StkShr>
+      </BlueStar>

@@ -1,0 +1,220 @@
+# STP157 保管機構往來登記變更功能模板
+# 繼承 upload_common_fields.yaml 的通用欄位定義
+
+extends: "./upload_common_fields.yaml"
+
+# STP157 專用欄位配置
+fields_config:
+  # 必要欄位 (基於 stp157.md 的需求)
+  required_fields:
+    - "TxCod"
+    - "BrkCod" 
+    - "ExeBrkCod"
+    - "AccountNo"
+    - "ChangeItem"
+    - "ChangeData"
+  
+  # 預設值覆蓋 (針對 STP157 的特定需求)
+  default_overrides:
+    TxCod: "157"
+    AccountNoLen: "0B"
+    ChangeItemLen: "02"
+    ChangeDataLen: "C8"
+    ChangeData2Len: "C8"
+
+  # 驗證規則覆蓋
+  validation_overrides:
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "AccountNo", "ChangeItem", "ChangeData"]
+
+# 回覆訊息生成設定
+response_generation:
+  messages:
+    success:
+      default: "保管機構往來登記變更處理成功"
+      processed: "保管機構往來登記變更資料已成功處理並記錄"
+      updated: "往來登記資料已成功變更"
+    error: "保管機構往來登記變更處理失敗: {error_message}"
+
+# STP157 特定的業務邏輯設定
+business_logic:
+  description: "保管機構往來登記變更"
+  validation_mode: "strict"  # 嚴格驗證模式，需驗證ChangeItem
+  
+  # 特殊驗證規則
+  special_validations:
+    - field: "ChangeItem"
+      type: "enum"
+      values: ["04", "05", "06", "07", "08", "10", "11", "13", "17"]
+      description: "變更項目代號驗證"
+      error_message: "變更項目代號必須是 04, 05, 06, 07, 08, 10, 11, 13, 17 之一"
+    
+    - field: "BrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "連線參加人代號格式"
+      error_message: "連線參加人代號必須是4位數字"
+    
+    - field: "ExeBrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "操作參加人代號格式"
+      error_message: "操作參加人代號必須是4位數字"
+    
+    - field: "AccountNo"
+      type: "regex"
+      pattern: "^[0-9A-Za-z]{11}$"
+      description: "集保帳號格式驗證"
+      error_message: "集保帳號必須是11位數字或英文字母"
+
+  # 業務規則說明
+  business_rules:
+    change_items:
+      "04": 
+        name: "出生日期(或公司設立日期)"
+        description: "含民國前後註記共8碼，民國前者第一位請鍵入1"
+        format: "^[01][0-9]{7}$"
+        max_length: 8
+      "05":
+        name: "電話號碼"
+        description: "半形字符"
+        format: "^[0-9\\-\\(\\)\\s]+$"
+        max_length: 20
+      "06":
+        name: "戶名"
+        description: "全形50字(UTF-8碼)"
+        max_length: 50
+        requires_change_data2: true
+      "07":
+        name: "戶籍地址"
+        description: "全形39字(UTF-8碼)"
+        max_length: 39
+      "08":
+        name: "通訊地址"
+        description: "全形39字(UTF-8碼)"
+        max_length: 39
+      "10":
+        name: "法定代理人"
+        description: "全形9字(UTF-8碼)"
+        max_length: 9
+      "11":
+        name: "保管劃撥帳號"
+        description: "11位數字或英文字母"
+        format: "^[0-9A-Za-z]{11}$"
+        max_length: 11
+      "13":
+        name: "證金代號"
+        description: "4位數字"
+        format: "^[0-9]{4}$"
+        max_length: 4
+      "17":
+        name: "投信投顧代號"
+        description: "8位數字或英文字母"
+        format: "^[0-9A-Za-z]{8}$"
+        max_length: 8
+    
+    validation_note: "根據文檔說明，所有欄位只進行讀取，只對ChangeItem進行驗證"
+    change_data2_usage: "ChangeData2限變更戶名使用，作為戶名2(50字)全形字(UTF-8碼)"
+
+# 測試模板 (用於開發測試)
+test_templates:
+  change_name_test:
+    description: "變更戶名測試(包含戶名2)"
+    xml_template: |
+      <BlueStar MsgName="157" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-157-001">
+          <TxCod>157</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14801234567</AccountNo>
+          <ChangeItemLen>02</ChangeItemLen>
+          <ChangeItem>06</ChangeItem>
+          <ChangeDataLen>C8</ChangeDataLen>
+          <ChangeData>新的戶名資料</ChangeData>
+          <ChangeData2Len>C8</ChangeData2Len>
+          <ChangeData2>新的戶名2資料</ChangeData2>
+      </BlueStar>
+
+  change_birthday_test:
+    description: "變更出生日期測試"
+    xml_template: |
+      <BlueStar MsgName="157" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-157-002">
+          <TxCod>157</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14807654321</AccountNo>
+          <ChangeItemLen>02</ChangeItemLen>
+          <ChangeItem>04</ChangeItem>
+          <ChangeDataLen>C8</ChangeDataLen>
+          <ChangeData>08510101</ChangeData>
+          <ChangeData2Len>C8</ChangeData2Len>
+          <ChangeData2></ChangeData2>
+      </BlueStar>
+
+  change_phone_test:
+    description: "變更電話號碼測試"
+    xml_template: |
+      <BlueStar MsgName="157" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-157-003">
+          <TxCod>157</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14801111111</AccountNo>
+          <ChangeItemLen>02</ChangeItemLen>
+          <ChangeItem>05</ChangeItem>
+          <ChangeDataLen>C8</ChangeDataLen>
+          <ChangeData>02-12345678</ChangeData>
+          <ChangeData2Len>C8</ChangeData2Len>
+          <ChangeData2></ChangeData2>
+      </BlueStar>
+
+  change_address_test:
+    description: "變更戶籍地址測試"
+    xml_template: |
+      <BlueStar MsgName="157" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-157-004">
+          <TxCod>157</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14802222222</AccountNo>
+          <ChangeItemLen>02</ChangeItemLen>
+          <ChangeItem>07</ChangeItem>
+          <ChangeDataLen>C8</ChangeDataLen>
+          <ChangeData>台北市中正區重慶南路一段新地址</ChangeData>
+          <ChangeData2Len>C8</ChangeData2Len>
+          <ChangeData2></ChangeData2>
+      </BlueStar>
+
+  change_bank_account_test:
+    description: "變更保管劃撥帳號測試"
+    xml_template: |
+      <BlueStar MsgName="157" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-157-005">
+          <TxCod>157</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14803333333</AccountNo>
+          <ChangeItemLen>02</ChangeItemLen>
+          <ChangeItem>11</ChangeItem>
+          <ChangeDataLen>C8</ChangeDataLen>
+          <ChangeData>14800001234</ChangeData>
+          <ChangeData2Len>C8</ChangeData2Len>
+          <ChangeData2></ChangeData2>
+      </BlueStar>
+
+  change_ci_code_test:
+    description: "變更投信投顧代號測試"
+    xml_template: |
+      <BlueStar MsgName="157" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-157-006">
+          <TxCod>157</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <AccountNoLen>0B</AccountNoLen>
+          <AccountNo>14804444444</AccountNo>
+          <ChangeItemLen>02</ChangeItemLen>
+          <ChangeItem>17</ChangeItem>
+          <ChangeDataLen>C8</ChangeDataLen>
+          <ChangeData>CI987654</ChangeData>
+          <ChangeData2Len>C8</ChangeData2Len>
+          <ChangeData2></ChangeData2>
+      </BlueStar>
