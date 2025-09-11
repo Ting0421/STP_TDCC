@@ -15,6 +15,7 @@ from app.handlers.download.fpcA68_handler import FPCA68Handler
 from app.handlers.download.fpcB02_handler import FPCB02Handler
 from app.handlers.download.fpcB98_handler import FPCB98Handler
 from app.handlers.download.fpcK17_handler import FPCK17Handler
+from app.handlers.download.fpcB99_handler import FPCB99Handler
 
 # Upload功能處理器
 from app.handlers.upload.base_upload_handler import BaseUploadHandler
@@ -51,6 +52,7 @@ class HandlerFactory:
         "K17F_FTP": FPCK17Handler,
         "B98F_FTP": FPCB98Handler,
         "A68F_FTP": FPCA68Handler,
+        "B99F_FTP": FPCB99Handler,
     }
 
     # 要求檔案功能處理器 (Upload功能)

@@ -129,3 +129,12 @@ class FPCB98Request(BaseFPCRequest):
 class FPCA68Request(BaseFPCRequest):
     option1_len: str = Field(default="01", description="查詢類別長度(16進制)")
     option1: str = Field(default="1", description="查詢類別: 1=以帳號列印全部資料, 3=列印興櫃股票全部資料")
+
+
+class FPCB99Request(BaseFPCRequest):
+    custodian_no_len: str = Field(default="04", description="保管機構代號長度(16進制)")
+    custodian_no: str = Field(default="0000", description="保管機構代號")
+    stock_no_len: str = Field(default="06", description="證券代號長度(16進制)")
+    stock_no: str = Field(default="999999", description="證券代號")
+    option1_len: str = Field(default="01", description="查詢類別長度(16進制)")
+    option1: str = Field(default="1", description="查詢類別: 1=保管機構查詢, 2=證券商查詢")
