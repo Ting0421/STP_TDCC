@@ -21,32 +21,19 @@ class FPC165Handler(BaseHandler):
             # 解析FPC165請求
             fpc165_request = FPC165Request(**request_data)
 
-            # 模擬生成存券交易日結資料
+            # 生成回應檔案
             response_file = self.generate_response_file(request_data)
-
-            # 根據Option1決定訊息
-            option1 = fpc165_request.option1
-            report_type = "存券交易日結單" if option1 == "1" else "存券交易異動單"
-
-            return APIResponse(
-                success=True,
-                message=f"FPC165{report_type}收檔處理完成",
-                data={
-                    "tx_cod": fpc165_request.tx_cod,
-                    "brk_cod": fpc165_request.brk_cod,
-                    "broker_no": fpc165_request.broker_no,
-                    "stock_no": fpc165_request.stock_no,
-                    "option1": fpc165_request.option1,
-                    "option2": fpc165_request.option2,
-                    "report_type": report_type,
-                    "processed_time": get_current_time().isoformat(),
-                },
-                file_path=response_file,
-            )
+            
+            if response_file:
+                # 成功生成檔案
+                return self.handle_success(response_file)
+            else:
+                # 檔案生成失敗
+                return self.handle_error("檔案生成失敗", "165F_FTP", request_data)
 
         except Exception as e:
             logger.error(f"FPC165處理失敗: {str(e)}")
-            return APIResponse(success=False, message=f"FPC165處理失敗: {str(e)}")
+            return self.handle_error(f"FPC165處理失敗: {str(e)}", "165F_FTP", request_data)
 
     def generate_response_file(self, request_data: Dict[str, Any]) -> Optional[str]:
         """
@@ -62,46 +49,10 @@ class FPC165Handler(BaseHandler):
                 logger.info(f"FPC165回應檔案已生成: {zip_file_path}")
                 return zip_file_path
             else:
-                logger.error("檔案處理失敗，生成錯誤XML檔案")
-                return self._generate_error_file(request_data, "找不到匹配的檔案或檔案處理失敗")
+                logger.error("檔案處理失敗")
+                return None
 
         except Exception as e:
             logger.error(f"FPC165檔案生成失敗: {str(e)}")
-            # 生成錯誤XML檔案
-            return self._generate_error_file(request_data, str(e))
-
-    def _generate_error_file(self, request_data: Dict[str, Any], error_message: str) -> Optional[str]:
-        """生成錯誤XML檔案"""
-        try:
-            # 取得TDCC命名參數
-            participant_code = request_data.get("brk_cod", "1480")
-            transaction_code = "165"
-            stock_no = request_data.get("stock_no", "999999")
-            option1 = request_data.get("option1", "1")
-            option2 = request_data.get("option2", "1")
-            # FPC165檔名格式：參加人_交易代號_日期_option1_option2_序號
-            options = [option1, option2]
-            sequence = TDCCNamingUtils.parse_sequence_number(request_data)
-
-            # 確保目錄存在
-            output_dir = "./data/files"
-            os.makedirs(output_dir, exist_ok=True)
-
-            # 生成錯誤XML檔案
-            xml_filename = TDCCNamingUtils.generate_failure_filename(
-                participant_code, transaction_code, options, sequence
-            )
-            xml_file_path = os.path.join(output_dir, xml_filename)
-
-            # 生成錯誤XML內容
-            xml_content = TDCCNamingUtils.generate_error_xml_content(error_message, transaction_code)
-
-            with open(xml_file_path, "w", encoding="utf-8") as f:
-                f.write(xml_content)
-
-            logger.error(f"FPC165錯誤檔案已生成: {xml_file_path}")
-            return xml_file_path
-
-        except Exception as e:
-            logger.error(f"FPC165錯誤檔案生成失敗: {str(e)}")
             return None
+

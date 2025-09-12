@@ -149,7 +149,6 @@ class UploadXMLTemplateManager:
 
         # 加入通用結構資訊
         merged["xml_structure"] = common_fields.get("xml_structure", {})
-        merged["response_templates"] = common_fields.get("response_templates", {})
 
         return merged
 
@@ -203,6 +202,10 @@ class UploadXMLTemplateManager:
 
         try:
             root = etree.fromstring(xml_content.encode("utf-8"))
+            
+            # 檢查不合法欄位
+            self._validate_xml_fields(root, template, function_code)
+            
             result = {}
 
             # 解析BlueStar header資訊
@@ -282,6 +285,31 @@ class UploadXMLTemplateManager:
             result[field_name] = field_value if field_value is not None else ""
 
         return result
+
+    def _validate_xml_fields(self, root, template: Dict[str, Any], function_code: str):
+        """驗證XML中的所有欄位是否合法"""
+        # 獲取所有允許的欄位標籤
+        allowed_tags = set()
+        
+        # 從模板中取得所有允許的標籤
+        common_mappings = template["xml_parsing"]["field_mappings"]["common"]
+        for field_name, tag_variants in common_mappings.items():
+            allowed_tags.update(tag_variants)
+        
+        # 檢查XML中的所有元素
+        for element in root.iter():
+            # 跳過根元素和命名空間聲明元素
+            if element.tag in ["{http://www.cedar.com.tw/bluestar/}BlueStar", "BlueStar"]:
+                continue
+                
+            # 提取標籤名稱（移除命名空間）
+            tag_name = element.tag
+            if "}" in tag_name:
+                tag_name = tag_name.split("}")[-1]
+            
+            # 檢查是否為允許的標籤
+            if tag_name not in allowed_tags and element.text and element.text.strip():
+                raise ValueError(f"不合法欄位 {tag_name}")
 
     def _validate_required_fields(self, data: Dict[str, Any], template: Dict[str, Any]):
         """驗證必要欄位"""

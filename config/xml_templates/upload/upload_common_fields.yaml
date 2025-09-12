@@ -10,51 +10,8 @@ xml_structure:
     xmlns: "http://www.cedar.com.tw/bluestar/"
     rq_uid: ""  # 通用唯一識別碼，由請求端提供
 
-# Upload功能回覆訊息格式
-response_templates:
-  # 成功回覆格式
-  success:
-    template: |
-      <BlueStar MsgName="{msg_name}" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="{rq_uid}" Status="0">
-        <FMH>00</FMH>
-        <PTION>00</PTION>
-        <devicecode>A1</devicecode>
-        <TxnStatus>0</TxnStatus>
-        <Filler>{filler}</Filler>
-        <Date>{date}</Date>
-        <Time>{time}</Time>
-        <ExeBrkCod>{exe_brk_cod}</ExeBrkCod>
-        <TxnSeqNo>{txn_seq_no}</TxnSeqNo>
-        <TxCod>{tx_cod}</TxCod>
-        <StkCod>000001</StkCod>
-        <OpMsg>Success</OpMsg>
-      </BlueStar>
-    fields:
-      FMH: "00"
-      PTION: "00" 
-      devicecode: "A1"
-      TxnStatus: "0"
-      StkCod: "000001"
-      OpMsg: "Success"
-  
-  # 失敗回覆格式
-  failure:
-    template: |
-      <BlueStar MsgName="{msg_name}" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="{rq_uid}" Status="1">
-        <FMH>00</FMH>
-        <PTION>00</PTION>
-        <devicecode>A1</devicecode>
-        <TxnStatus>1</TxnStatus>
-        <Filler>{filler}</Filler>
-        <Date>{date}</Date>
-        <Time>{time}</Time>
-        <ERRORMSG>{error_message}</ERRORMSG>
-      </BlueStar>
-    fields:
-      FMH: "00"
-      PTION: "00"
-      devicecode: "A1"
-      TxnStatus: "1"
+# 注意: 回應模板已移至程式碼中的 SOAPTemplateManager 統一管理
+# 這樣消除硬編碼並遵循 DRY 原則
 
 # 所有可能的欄位定義 (基於 upload.md 訊息欄位一覽表)
 field_definitions:

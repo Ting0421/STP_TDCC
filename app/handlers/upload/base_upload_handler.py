@@ -5,6 +5,7 @@ from typing import Any, Dict
 
 from loguru import logger
 
+from app.core.soap_template_manager import TDCCResponseBuilder
 from app.models.base_xml_model import APIResponse
 from app.services.upload_xml_template_manager import UploadXMLTemplateManager
 from app.utils.timezone import get_current_time
@@ -16,6 +17,7 @@ class BaseUploadHandler(ABC):
     def __init__(self):
         self.function_code = ""  # 子類別需要設定功能代碼
         self.template_manager = UploadXMLTemplateManager()
+        self.response_builder = TDCCResponseBuilder()
 
     @abstractmethod
     def validate_request(self, request_data: Dict[str, Any]) -> tuple[bool, str]:
@@ -61,10 +63,15 @@ class BaseUploadHandler(ABC):
 
     def _create_success_response(self, request_data: Dict[str, Any], message: str) -> APIResponse:
         """創建成功回覆"""
-        current_time = get_current_time()
-
-        # 生成標準成功回覆XML
-        success_xml = self._generate_success_xml(request_data, current_time)
+        # 處理header物件
+        header = request_data.get("header")
+        rq_uid = header.rq_uid if header and hasattr(header, "rq_uid") else ""
+        exe_brk_cod = request_data.get("exe_brk_cod", request_data.get("brk_cod", "1480"))
+        
+        # 使用新的模板系統生成成功回應
+        success_xml = self.response_builder.build_success_response(
+            self.function_code, rq_uid, exe_brk_cod, self.function_code, message
+        )
 
         return APIResponse(
             success=True, message=message, data={"response_xml": success_xml, "function_code": self.function_code}
@@ -72,10 +79,14 @@ class BaseUploadHandler(ABC):
 
     def _create_failure_response(self, request_data: Dict[str, Any], error_message: str) -> APIResponse:
         """創建失敗回覆"""
-        current_time = get_current_time()
-
-        # 生成標準失敗回覆XML
-        failure_xml = self._generate_failure_xml(request_data, error_message, current_time)
+        # 處理header物件
+        header = request_data.get("header")
+        rq_uid = header.rq_uid if header and hasattr(header, "rq_uid") else ""
+        
+        # 使用新的模板系統生成錯誤回應
+        failure_xml = self.response_builder.build_field_validation_error(
+            self.function_code, error_message, rq_uid
+        )
 
         return APIResponse(
             success=False,
@@ -83,70 +94,6 @@ class BaseUploadHandler(ABC):
             data={"response_xml": failure_xml, "function_code": self.function_code},
         )
 
-    def _generate_success_xml(self, request_data: Dict[str, Any], current_time: datetime) -> str:
-        """生成成功回覆XML"""
-        # 處理header物件
-        header = request_data.get("header")
-        rq_uid = header.rq_uid if header and hasattr(header, "rq_uid") else ""
-
-        exe_brk_cod = request_data.get("exe_brk_cod", request_data.get("brk_cod", ""))
-        tx_cod = request_data.get("tx_cod", self.function_code)
-
-        # 生成交易序號: ddHHmmss + "0"
-        txn_seq_no = current_time.strftime("%d%H%M%S") + "0"
-
-        # 生成22位Filler (可指定為任意數字)
-        filler = "0" * 22
-
-        # 從模板取得成功訊息
-        success_message = self.template_manager.get_response_message(self.function_code, success=True)
-
-        success_xml = f"""<BlueStar MsgName="{self.function_code}" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="{rq_uid}" Status="0">
-    <FMH>00</FMH>
-    <PTION>00</PTION>
-    <devicecode>A1</devicecode>
-    <TxnStatus>0</TxnStatus>
-    <Filler>{filler}</Filler>
-    <Date>{current_time.strftime("%y%m%d")}</Date>
-    <Time>{current_time.strftime("%H%M%S")}</Time>
-    <ExeBrkCod>{exe_brk_cod}</ExeBrkCod>
-    <TxnSeqNo>{txn_seq_no}</TxnSeqNo>
-    <TxCod>{tx_cod}</TxCod>
-    <StkCod>000001</StkCod>
-    <OpMsg>{success_message}</OpMsg>
-</BlueStar>"""
-
-        return success_xml
-
-    def _generate_failure_xml(self, request_data: Dict[str, Any], error_message: str, current_time: datetime) -> str:
-        """生成失敗回覆XML"""
-        # 處理header物件
-        header = request_data.get("header")
-        rq_uid = header.rq_uid if header and hasattr(header, "rq_uid") else ""
-
-        # 從模板取得錯誤訊息格式
-        formatted_error = self.template_manager.get_response_message(
-            self.function_code, success=False, error_message=error_message
-        )
-
-        # 確保錯誤訊息不超過40位
-        error_msg = formatted_error[:40] if len(formatted_error) > 40 else formatted_error
-
-        # 生成22位Filler
-        filler = "0" * 22
-
-        failure_xml = f"""<BlueStar MsgName="{self.function_code}" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="{rq_uid}" Status="1">
-    <FMH>00</FMH>
-    <PTION>00</PTION>
-    <devicecode>A1</devicecode>
-    <TxnStatus>1</TxnStatus>
-    <Filler>{filler}</Filler>
-    <Date>{current_time.strftime("%y%m%d")}</Date>
-    <Time>{current_time.strftime("%H%M%S")}</Time>
-    <ERRORMSG>{error_msg}</ERRORMSG>
-</BlueStar>"""
-
-        return failure_xml
 
     def _validate_required_fields(self, request_data: Dict[str, Any], required_fields: list = None) -> tuple[bool, str]:
         """驗證必要欄位"""
