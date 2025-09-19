@@ -119,9 +119,9 @@ class DownloadXMLTemplateManager:
                 if "default" in field_def:
                     xml_parsing["default_values"][model_field_name] = field_def["default"]
 
-                # 加入必要欄位列表，使用模型欄位名稱
-                if field_def.get("required", False):
-                    xml_parsing["validation"]["required_fields"].append(model_field_name)
+                # 直接加入必要欄位列表，不檢查common_fields的required屬性
+                # 因為模板中的required_fields列表就是最終定義
+                xml_parsing["validation"]["required_fields"].append(model_field_name)
 
         # 應用預設值覆蓋，需要將欄位名稱映射
         default_overrides = fields_config.get("default_overrides", {})
@@ -131,20 +131,8 @@ class DownloadXMLTemplateManager:
             mapped_defaults[model_field_name] = value
         xml_parsing["default_values"].update(mapped_defaults)
 
-        # 應用驗證規則覆蓋，需要將欄位名稱映射
-        validation_overrides = fields_config.get("validation_overrides", {})
-        mapped_validation = {}
-        for key, value in validation_overrides.items():
-            if key == "required_fields" and isinstance(value, list):
-                # 映射必要欄位名稱
-                mapped_required_fields = []
-                for xml_field_name in value:
-                    model_field_name = field_name_mapping.get(xml_field_name, xml_field_name)
-                    mapped_required_fields.append(model_field_name)
-                mapped_validation[key] = mapped_required_fields
-            else:
-                mapped_validation[key] = value
-        xml_parsing["validation"].update(mapped_validation)
+        # 移除validation_overrides邏輯，因為required_fields已在上方直接處理
+        # 模板中的required_fields列表即為最終的必要欄位定義
 
         # 將合併的解析規則加入模板
         merged["xml_parsing"] = xml_parsing
@@ -218,14 +206,12 @@ class DownloadXMLTemplateManager:
             common_data = self._parse_section(root, common_mappings, None)  # 不限定section
             result.update(common_data)
 
-            # 應用預設值
+            # 欄位驗證現在統一在 XMLFieldValidator 中處理
+            # 這裡只負責解析和應用預設值
             default_values = template["xml_parsing"]["default_values"]
             for key, default_value in default_values.items():
                 if key not in result or not result[key]:
                     result[key] = default_value
-
-            # 驗證必要欄位
-            self._validate_required_fields(result, template)
 
             logger.info(f"XML解析成功，功能代碼: {function_code}")
             return result
@@ -288,14 +274,94 @@ class DownloadXMLTemplateManager:
 
         return result
 
-    def _validate_required_fields(self, data: Dict[str, Any], template: Dict[str, Any]):
-        """驗證必要欄位"""
-        validation = template.get("xml_parsing", {}).get("validation", {})
-        required_fields = validation.get("required_fields", [])
+    def _extract_basic_fields_for_error_file(self, xml_content: str) -> Dict[str, Any]:
+        """提取基本欄位用於錯誤檔案命名 - 即使驗證失敗也能提取"""
+        try:
+            root = etree.fromstring(xml_content.encode("utf-8"))
+            result = {}
 
-        for field in required_fields:
-            if field not in data or not data[field]:
-                raise ValueError(f"缺少必要欄位: {field}")
+            # 定義命名空間
+            namespaces = {
+                "ns": "http://www.cedar.com.tw/bluestar/",
+                "ns0": "http://www.cedar.com.tw/bluestar/",
+                "bluestar": "http://www.cedar.com.tw/bluestar/",
+            }
+
+            # 基本必要欄位
+            essential_fields = {
+                "BrkCod": ["BrkCod", "brkcod"],
+                "TxCod": ["TxCod", "txcod"],
+                "BrokerNo": ["BrokerNo", "brokerno"],
+                "Option1": ["Option1", "option1"],
+                "Option2": ["Option2", "option2"],
+                "FileNo": ["FileNo", "fileno"]
+            }
+
+            for field_name, tag_variants in essential_fields.items():
+                field_value = None
+
+                # 嘗試各種標籤變體
+                for tag_name in tag_variants:
+                    # 先嘗試帶命名空間的查找
+                    for ns_prefix in namespaces:
+                        xpath = f".//{ns_prefix}:{tag_name}"
+                        element = root.find(xpath, namespaces)
+                        if element is not None and element.text:
+                            field_value = element.text.strip()
+                            break
+
+                    if field_value:
+                        break
+
+                    # 再嘗試不帶命名空間的查找
+                    xpath = f".//{tag_name}"
+                    element = root.find(xpath)
+                    if element is not None and element.text:
+                        field_value = element.text.strip()
+                        break
+
+                # 儲存找到的值（即使為None也存，表示該欄位確實不存在）
+                result[field_name.lower()] = field_value
+
+            return result
+
+        except Exception as e:
+            logger.error(f"提取基本欄位失敗: {str(e)}")
+            return {}
+
+    def _get_file_composition_fields(self, function_code: str) -> set:
+        """根據模板配置獲取檔案組成必要欄位"""
+        try:
+            template = self.load_template(function_code)
+            if not template:
+                # 預設的檔案組成欄位
+                return {"BrokerNo", "brkcod", "TxCod", "txcod", "FileNo", "fileno", "Option1", "option1"}
+
+            # 基本的檔案組成欄位
+            file_composition_fields = {"BrokerNo", "brkcod", "TxCod", "txcod", "FileNo", "fileno"}
+
+            # 從模板的 file_naming 配置中提取選項欄位
+            response_gen = template.get("response_generation", {})
+            file_naming = response_gen.get("file_naming", {})
+            options_included = file_naming.get("options_included", [])
+
+            # 將選項欄位加入檔案組成必要欄位
+            for option in options_included:
+                # 支援不同的命名方式
+                if option.lower() == "option1":
+                    file_composition_fields.update({"Option1", "option1"})
+                elif option.lower() == "option2":
+                    file_composition_fields.update({"Option2", "option2"})
+                elif option.lower() == "inq_type":
+                    file_composition_fields.update({"InqType", "inqtype", "inq_type"})
+
+            logger.debug(f"功能 {function_code} 的檔案組成必要欄位: {file_composition_fields}")
+            return file_composition_fields
+
+        except Exception as e:
+            logger.error(f"取得檔案組成欄位失敗 {function_code}: {str(e)}")
+            # 回傳預設的檔案組成欄位
+            return {"BrokerNo", "brkcod", "TxCod", "txcod", "FileNo", "fileno", "Option1", "option1"}
 
     def get_response_message(
         self, function_code: str, option1: str, success: bool = True, error_message: str = ""

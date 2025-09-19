@@ -49,17 +49,12 @@ fields_config:
     Option1: "0"           # 預設確認類別：全部
     FileNo: "000001"       # 預設檔案序號
 
-  # FPC K17特定的驗證規則
-  validation_overrides:
-    required_fields: ["autoftpfun", "TxCod", "BrkCod"]
-    inq_type_values: ["1", "2"]
-    option1_values: ["0", "1", "2", "3", "4"]
 
 # 回應文件生成設定
 response_generation:
-  # 檔案命名規則 (FPC K17有inq_type和option1)
+  # 檔案命名規則 (FPC K17有option1)
   file_naming:
-    options_included: ["inq_type", "option1"]  # 檔名包含的選項 (格式：參加人_交易代號_日期_inq_type_option1_序號)
+    options_included: ["option1"]  # 檔名包含的選項 (格式：參加人_交易代號_日期_序號)
     
   # 訊息模板
   messages:

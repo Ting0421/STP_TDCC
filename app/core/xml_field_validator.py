@@ -2,7 +2,7 @@ from typing import Dict, List, Set, Any, Optional
 from lxml import etree
 from loguru import logger
 
-from app.core.tdcc_error_handler import TDCCErrorHandler, TDCCErrorType
+from app.core.tdcc_error_handler import TDCCErrorHandler, TDCCErrorType, TDCCErrorCategory, TDCCError
 
 
 class XMLFieldValidator:
@@ -86,104 +86,115 @@ class XMLFieldValidator:
             return set()
     
     @staticmethod
+    def validate_complete_field_set(
+        xml_content: str,
+        function_code: str,
+        template_manager,
+        msg_name: str = "",
+        rq_uid: Optional[str] = None
+    ) -> Optional[TDCCError]:
+        """完整的欄位集合驗證 - 檢查傳送欄位是否與模板定義完全相同
+
+        檢查項目：
+        1. 未定義欄位（超出定義）
+        2. 缺少必要欄位
+
+        回傳:
+        - None: 驗證通過
+        - TDCCError: TDCC 錯誤物件（XML_VALIDATION_ERROR）
+        """
+        try:
+            # 載入模板取得必要欄位定義
+            template = template_manager.load_template(function_code)
+            if not template:
+                return TDCCErrorHandler.handle_system_error(
+                    f"無法載入模板: {function_code}",
+                    msg_name or function_code,
+                    rq_uid
+                )
+
+            # 取得模板中定義的必要欄位
+            required_fields = template.get("fields_config", {}).get("required_fields", [])
+            if not required_fields:
+                return TDCCErrorHandler.handle_system_error(
+                    f"模板 {function_code} 未定義 required_fields",
+                    msg_name or function_code,
+                    rq_uid
+                )
+
+            # 提取 XML 中的所有標籤（排除 SOAP 相關標籤）
+            actual_fields = XMLFieldValidator.get_all_xml_tags(xml_content)
+
+            # 取得模板中定義的所有允許欄位 (包括必要和可選欄位)
+            allowed_fields = XMLFieldValidator.get_allowed_fields_for_function(function_code, template_manager)
+
+            # 將 required_fields 轉換為集合以便比較
+            required_fields_set = set(required_fields)
+
+            # 檢查 1: 未定義欄位（實際欄位中有但模板中沒有允許的）
+            undefined_fields = actual_fields - allowed_fields
+            if undefined_fields:
+                first_undefined = sorted(undefined_fields)[0]
+                logger.warning(f"發現未定義欄位: {sorted(undefined_fields)}")
+                return TDCCErrorHandler.handle_invalid_tag(
+                    first_undefined,
+                    msg_name or function_code,
+                    rq_uid
+                )
+
+            # 建立欄位名稱映射（XML標籤 -> 模板欄位名稱）
+            field_name_mapping = template_manager._get_field_name_mapping()
+
+            # 將 XML 標籤映射回模板欄位名稱進行比較（用於檢查必要欄位）
+            actual_template_fields = set()
+            for xml_tag in actual_fields:
+                # 反向映射：從 XML 標籤找到對應的模板欄位名稱
+                for template_field, model_field in field_name_mapping.items():
+                    if xml_tag.lower() == template_field.lower():
+                        actual_template_fields.add(template_field)
+                        break
+
+            # 檢查 2: 缺少必要欄位（模板中有定義但實際欄位中沒有的）
+            missing_fields = required_fields_set - actual_template_fields
+            if missing_fields:
+                first_missing = sorted(missing_fields)[0]
+                logger.warning(f"缺少必要欄位: {sorted(missing_fields)}")
+                return TDCCErrorHandler.handle_missing_tag(
+                    first_missing,
+                    msg_name or function_code,
+                    rq_uid
+                )
+
+            # 全部檢查通過
+            logger.info(f"欄位集合驗證通過: {function_code}")
+            return None
+
+        except Exception as e:
+            # 驗證過程錯誤 → 系統錯誤
+            error_msg = f"欄位集合驗證錯誤: {str(e)}"
+            logger.error(error_msg)
+            return TDCCErrorHandler.handle_system_error(
+                error_msg,
+                msg_name or function_code,
+                rq_uid
+            )
+
+    @staticmethod
     def validate_xml_fields(
         xml_content: str,
         function_code: str,
         template_manager,
         msg_name: str = "",
         rq_uid: Optional[str] = None
-    ) -> Optional[str]:
-        """驗證 XML 欄位
-        
+    ) -> Optional[TDCCError]:
+        """驗證 XML 欄位 - 使用新的錯誤分類（向後兼容）
+
         回傳:
         - None: 驗證通過
-        - str: TDCC 錯誤回應 XML
+        - TDCCError: TDCC 錯誤物件
         """
-        try:
-            # 提取 XML 中的所有標籤
-            actual_fields = XMLFieldValidator.get_all_xml_tags(xml_content)
-            
-            # 取得允許的欄位集合
-            allowed_fields = XMLFieldValidator.get_allowed_fields_for_function(
-                function_code, template_manager
-            )
-            
-            if not allowed_fields:
-                error_msg = f"無法取得功能 {function_code} 的欄位定義"
-                return TDCCErrorHandler.create_error_response(
-                    TDCCErrorType.BUSINESS_LOGIC_ERROR,
-                    msg_name or function_code,
-                    error_msg,
-                    rq_uid
-                )
-            
-            # 檢查未定義欄位
-            undefined_fields = actual_fields - allowed_fields
-            
-            if undefined_fields:
-                # 按照規範，只報告第一個未定義欄位
-                first_undefined = sorted(undefined_fields)[0]
-                error_msg = f"未定義欄位 {first_undefined}"
-                
-                logger.warning(f"發現未定義欄位: {sorted(undefined_fields)}")
-                return TDCCErrorHandler.create_error_response(
-                    TDCCErrorType.FIELD_VALIDATION_ERROR,
-                    msg_name or function_code,
-                    error_msg,
-                    rq_uid
-                )
-            
-            # 檢查必要欄位是否缺失（由現有的模板管理器處理）
-            logger.info(f"欄位驗證通過: {function_code}")
-            return None
-            
-        except Exception as e:
-            error_msg = f"欄位驗證錯誤: {str(e)}"
-            logger.error(error_msg)
-            return TDCCErrorHandler.create_error_response(
-                TDCCErrorType.BUSINESS_LOGIC_ERROR,
-                msg_name or function_code,
-                error_msg,
-                rq_uid
-            )
+        # 使用新的統一驗證方法
+        return XMLFieldValidator.validate_complete_field_set(
+            xml_content, function_code, template_manager, msg_name, rq_uid
+        )
     
-    @staticmethod
-    def validate_required_fields(
-        parsed_data: Dict[str, Any],
-        template: Dict[str, Any],
-        msg_name: str = "",
-        rq_uid: Optional[str] = None
-    ) -> Optional[str]:
-        """驗證必要欄位（從現有邏輯抽取出來）
-        
-        回傳:
-        - None: 驗證通過  
-        - str: TDCC 錯誤回應 XML
-        """
-        try:
-            validation = template.get("xml_parsing", {}).get("validation", {})
-            required_fields = validation.get("required_fields", [])
-            
-            for field in required_fields:
-                if field not in parsed_data or not parsed_data[field]:
-                    error_msg = f"缺少必要欄位 {field}"
-                    logger.warning(error_msg)
-                    return TDCCErrorHandler.create_error_response(
-                        TDCCErrorType.FIELD_VALIDATION_ERROR,
-                        msg_name,
-                        error_msg,
-                        rq_uid
-                    )
-            
-            logger.debug("必要欄位驗證通過")
-            return None
-            
-        except Exception as e:
-            error_msg = f"必要欄位驗證錯誤: {str(e)}"
-            logger.error(error_msg)
-            return TDCCErrorHandler.create_error_response(
-                TDCCErrorType.BUSINESS_LOGIC_ERROR,
-                msg_name,
-                error_msg,
-                rq_uid
-            )

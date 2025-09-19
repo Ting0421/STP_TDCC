@@ -24,10 +24,40 @@ User To API。
     </soap:Envelope>
 ```
 
+### 交易訊息格式檢核回覆
+
+API To User。
+使用 SOAP HEADER。
+使用於: User 送出 download soap 後，API 回應的 requeset 訊息。
+
+```xml
+<?xml version="1.0" ?>
+    <soap:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                   xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+        <soap:Body>
+            <SubmitXmlSyncResponse xmlns="http://www.cedar.com.tw/bluestar/">
+                <BlueStar xmlns="http://www.cedar.com.tw/bluestar/"
+                          RqUid="{UUID}"
+                          Status="{Status}">
+                    <StatusCode>XXXX</StatusCode>
+                    <Response>XXXX</Response>
+                </BlueStar>
+            </SubmitXmlSyncResponse>
+        </soap:Body>
+    </soap:Envelope>
+```
+
+欄位說明:
+
+- StatusCode: 狀態代碼，"0" = 接受或變更成功其餘皆為錯誤。錯誤使用 : "1"。
+- Response: 描述訊息。成功回覆 : "XML validation succeeded"。 失敗回覆: "XML validation failed. {失敗內容}"。
+
 ### 交易訊息回覆-成功
 
 API To User。
 使用 SOAP HEADER。
+應用於: User 送出 upload soap 後，API 回覆內容。
 
 ```xml
 <?xml version="1.0" ?>
@@ -79,6 +109,8 @@ API To User。
 
 API To User。
 使用 SOAP HEADER。
+應用於: User 送出 download / upload soap 後，API 檢測錯誤生成的 xml 內容。
+其中差異為 : download 需將回覆內容產生 xml 檔案並上傳; upload 則直接作為 API 回覆訊息。
 
 ```xml
 <BlueStar MsgName="{作業代碼}"
@@ -112,6 +144,8 @@ API To User。
 
 API To User。
 使用 SOAP HEADER。
+應用於: User 送出 download soap 後，API 檢測錯誤生成的 xml 內容。
+其中差異為 : download 需將回覆內容產生 xml 檔案並上傳; upload 則直接作為 API 回覆訊息。
 
 ```xml
 <BlueStar MsgName="{作業代碼}"

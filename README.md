@@ -5,16 +5,18 @@ TDCC (Taiwan Depository & Clearing Corporation) SFTP service for automated file 
 ## Quick Start
 
 ### Local Development
+
 ```bash
 # Build and start all services
 docker-compose build --no-cache
 docker-compose up -d
 
 # Or complete rebuild
-docker-compose down -v && docker-compose build --no-cache && docker-compose up -d
+docker-compose down -v ; docker-compose build --no-cache ; docker-compose up -d
 ```
 
 ### Using Podman
+
 ```bash
 # Build and start with Podman
 podman-compose build --no-cache
@@ -27,6 +29,7 @@ podman-compose down -v && podman-compose build --no-cache && podman-compose up -
 ## Deployment to Server
 
 ### Copy Project to Remote Server
+
 **Server Password**: `kway;;hts`
 
 ```bash
@@ -40,21 +43,25 @@ rsync -avz --exclude 'docs/' --exclude '.git/' ./ root@172.16.53.159:/opt/xinray
 ### Server Operations
 
 #### Stop Services
+
 ```bash
 podman-compose down -v
 ```
 
 #### Build Services
+
 ```bash
 podman-compose build --no-cache
 ```
 
 #### Start Services
+
 ```bash
 podman-compose up -d
 ```
 
 #### Monitor Services
+
 ```bash
 # Check service status
 podman-compose ps
@@ -66,6 +73,7 @@ podman-compose logs -f
 ## Daily File Operations
 
 ### Manual Daily Update
+
 Trigger the daily file update process manually:
 
 ```bash
@@ -77,6 +85,7 @@ curl -X POST http://localhost:8000/sftp/update-daily-files
 ```
 
 ### SFTP Directory Management
+
 ```bash
 # Clean SFTP directory
 curl -X DELETE "http://172.16.53.159:8000/sftp/delete-all-files?remote_path=/files"
@@ -92,12 +101,14 @@ curl -X DELETE "http://172.16.53.159:8000/sftp/delete-all-files?remote_path=/fil
 ## Architecture
 
 ### Core Components
+
 - **Handler Factory**: Manages business function handlers for different TDCC codes
 - **XML Templates**: YAML-based template system for XML processing
 - **SFTP Integration**: Automated file upload/download operations
 - **Daily Scheduler**: Automatic file processing at 3:00 AM
 
 ### Supported Functions
+
 - **Download Functions**: `{number}F_FTP` format (e.g., 165F_FTP) - File retrieval from TDCC
 - **Upload Functions**: `{number}` format (e.g., 140) - Data submission to TDCC
 

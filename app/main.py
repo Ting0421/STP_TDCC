@@ -11,7 +11,7 @@ from lxml import etree
 
 from app.api import sftp
 from app.core.handler_factory import HandlerFactory
-from app.core.tdcc_error_handler import TDCCErrorHandler, TDCCErrorType
+from app.core.tdcc_error_handler import TDCCErrorHandler, TDCCErrorType, TDCCErrorCategory, TDCCError
 from app.core.xml_field_validator import XMLFieldValidator
 from app.services.daily_upload_services import DailyUploadService
 from app.services.download_xml_template_manager import DownloadXMLTemplateManager
@@ -80,12 +80,11 @@ async def soap_endpoint(request: Request, authorization: Optional[str] = Header(
         # 驗證認證
         if not soap_service.validate_credentials(authorization):
             logger.warning("認證失敗")
-            error_response = TDCCErrorHandler.create_error_response(
-                TDCCErrorType.BUSINESS_LOGIC_ERROR,
-                "UNKNOWN",
-                "認證失敗"
-            )
-            return Response(content=error_response, media_type="text/xml", status_code=401)
+            # 認證失敗屬於系統級錯誤
+            error = TDCCErrorHandler.handle_system_error("認證失敗", "UNKNOWN")
+            error_response = error.to_response_xml()
+            soap_response = TDCCErrorHandler.wrap_in_soap_envelope(error_response)
+            return Response(content=soap_response, media_type="text/xml", status_code=401)
 
         # 解析SOAP請求
         soap_data = soap_service.parse_soap_request(soap_str)
@@ -93,13 +92,11 @@ async def soap_endpoint(request: Request, authorization: Optional[str] = Header(
         rq_uid = soap_data.get("rq_uid")
 
         if not xml_content:
-            error_response = TDCCErrorHandler.create_error_response(
-                TDCCErrorType.BUSINESS_LOGIC_ERROR,
-                "UNKNOWN",
-                "未找到有效的XML內容",
-                rq_uid
-            )
-            return Response(content=error_response, media_type="text/xml")
+            # 沒有XML內容屬於XML驗證錯誤
+            error = TDCCErrorHandler.handle_missing_tag("XML content", "UNKNOWN", rq_uid)
+            error_response = error.to_response_xml()
+            soap_response = TDCCErrorHandler.wrap_in_soap_envelope(error_response)
+            return Response(content=soap_response, media_type="text/xml")
 
         # 智能識別功能類型並解析XML內容
         try:
@@ -112,14 +109,16 @@ async def soap_endpoint(request: Request, authorization: Optional[str] = Header(
                 error_response = str(e)[11:]  # 移除 "TDCC_ERROR:" 前綴
                 return Response(content=error_response, media_type="text/xml")
             else:
-                # 其他錯誤，包裝成 TDCC 格式
-                error_response = TDCCErrorHandler.create_error_response(
-                    TDCCErrorType.BUSINESS_LOGIC_ERROR,
-                    "UNKNOWN",
-                    str(e),
-                    rq_uid
+                # 其他錯誤統一使用交易訊息格式檢核回覆
+                error = TDCCError(
+                    category=TDCCErrorCategory.XML_VALIDATION_ERROR,
+                    message=str(e),
+                    function_code="UNKNOWN",
+                    rq_uid=rq_uid
                 )
-                return Response(content=error_response, media_type="text/xml")
+                error_response = error.to_response_xml()
+                soap_response = TDCCErrorHandler.wrap_in_soap_envelope(error_response)
+                return Response(content=soap_response, media_type="text/xml")
 
         # 處理請求
         try:
@@ -127,13 +126,16 @@ async def soap_endpoint(request: Request, authorization: Optional[str] = Header(
             result = handler.handle_request(parsed_data)
         except Exception as e:
             logger.error(f"Handler 處理失敗: {str(e)}")
-            error_response = TDCCErrorHandler.create_error_response(
-                TDCCErrorType.BUSINESS_LOGIC_ERROR,
-                function_code,
-                f"處理失敗: {str(e)}",
-                rq_uid
+            # Handler處理失敗統一使用交易訊息格式檢核回覆
+            error = TDCCError(
+                category=TDCCErrorCategory.XML_VALIDATION_ERROR,
+                message=f"處理失敗: {str(e)}",
+                function_code=function_code,
+                rq_uid=rq_uid
             )
-            return Response(content=error_response, media_type="text/xml")
+            error_response = error.to_response_xml()
+            soap_response = TDCCErrorHandler.wrap_in_soap_envelope(error_response)
+            return Response(content=soap_response, media_type="text/xml")
 
         # 根據功能類型生成對應的SOAP回應
         supported_upload_functions = HandlerFactory.get_supported_functions()["upload_functions"]
@@ -142,13 +144,15 @@ async def soap_endpoint(request: Request, authorization: Optional[str] = Header(
             response_xml = result.data.get("response_xml", "") if result.data else ""
             if not response_xml:
                 # 如果沒有 response_xml，生成錯誤回應
-                error_response = TDCCErrorHandler.create_error_response(
-                    TDCCErrorType.BUSINESS_LOGIC_ERROR,
-                    function_code,
-                    result.message or "Upload 處理失敗",
-                    rq_uid
+                error = TDCCError(
+                    category=TDCCErrorCategory.XML_VALIDATION_ERROR,
+                    message=result.message or "Upload 處理失敗",
+                    function_code=function_code,
+                    rq_uid=rq_uid
                 )
-                return Response(content=error_response, media_type="text/xml")
+                error_response = error.to_response_xml()
+                soap_response = TDCCErrorHandler.wrap_in_soap_envelope(error_response)
+                return Response(content=soap_response, media_type="text/xml")
             else:
                 # 包裝 Upload XML 回應到 SOAP envelope
                 soap_response = TDCCErrorHandler.wrap_in_soap_envelope(response_xml)
@@ -159,21 +163,29 @@ async def soap_endpoint(request: Request, authorization: Optional[str] = Header(
             
             if result.success:
                 if result.file_path:
-                    # 成功且有檔案
+                    # 成功且有檔案 - 使用交易訊息格式檢核回覆
                     success_message = download_handler.handle_success(result.file_path)
-                    success_xml = TDCCErrorHandler.create_success_response(
-                        function_code, rq_uid, success_message=success_message
-                    )
+
+                    # 使用交易訊息格式檢核回覆格式
+                    success_xml = f'''<BlueStar MsgName="{function_code}"
+          xmlns="http://www.cedar.com.tw/bluestar/"
+          RqUid="{rq_uid or ''}"
+          Status="0">
+    <StatusCode>0</StatusCode>
+    <Response>XML validation succeeded</Response>
+</BlueStar>'''
                     soap_response = TDCCErrorHandler.wrap_in_soap_envelope(success_xml)
                 else:
-                    # 成功但沒有檔案，視為錯誤
-                    error_response = TDCCErrorHandler.create_error_response(
-                        TDCCErrorType.BUSINESS_LOGIC_ERROR,
-                        function_code,
-                        "處理成功但未產生檔案",
-                        rq_uid
+                    # 成功但沒有檔案，使用交易訊息格式檢核回覆
+                    error = TDCCError(
+                        category=TDCCErrorCategory.XML_VALIDATION_ERROR,
+                        message="處理成功但未產生檔案",
+                        function_code=function_code,
+                        rq_uid=rq_uid
                     )
-                    return Response(content=error_response, media_type="text/xml")
+                    error_response = error.to_response_xml()
+                    soap_response = TDCCErrorHandler.wrap_in_soap_envelope(error_response)
+                    return Response(content=soap_response, media_type="text/xml")
             else:
                 # 失敗：產生錯誤 XML 並上傳
                 failure_message = download_handler.handle_failure(
@@ -181,32 +193,44 @@ async def soap_endpoint(request: Request, authorization: Optional[str] = Header(
                     function_code,
                     parsed_data
                 )
-                success_xml = TDCCErrorHandler.create_success_response(
-                    function_code, rq_uid, success_message=failure_message
-                )
+
+                # 失敗也使用交易訊息格式檢核回覆格式
+                success_xml = f'''<BlueStar MsgName="{function_code}"
+          xmlns="http://www.cedar.com.tw/bluestar/"
+          RqUid="{rq_uid or ''}"
+          Status="0">
+    <StatusCode>0</StatusCode>
+    <Response>XML validation succeeded</Response>
+</BlueStar>'''
                 soap_response = TDCCErrorHandler.wrap_in_soap_envelope(success_xml)
 
         return Response(content=soap_response, media_type="text/xml")
 
     except ValueError as e:
         logger.error(f"SOAP業務邏輯錯誤: {str(e)}")
-        error_response = TDCCErrorHandler.create_error_response(
-            TDCCErrorType.BUSINESS_LOGIC_ERROR,
-            locals().get("function_code", "UNKNOWN"),
-            str(e),
-            locals().get("rq_uid")
+        # 業務邏輯錯誤統一使用交易訊息格式檢核回覆
+        error = TDCCError(
+            category=TDCCErrorCategory.XML_VALIDATION_ERROR,
+            message=str(e),
+            function_code=locals().get("function_code", "UNKNOWN"),
+            rq_uid=locals().get("rq_uid")
         )
-        return Response(content=error_response, media_type="text/xml")
+        error_response = error.to_response_xml()
+        soap_response = TDCCErrorHandler.wrap_in_soap_envelope(error_response)
+        return Response(content=soap_response, media_type="text/xml")
 
     except Exception as e:
         logger.error(f"SOAP處理錯誤: {str(e)}")
-        error_response = TDCCErrorHandler.create_error_response(
-            TDCCErrorType.BUSINESS_LOGIC_ERROR,
-            locals().get("function_code", "UNKNOWN"),
-            f"內部伺服器錯誤: {str(e)}",
-            locals().get("rq_uid")
+        # 其他未處理的錯誤統一使用交易訊息格式檢核回覆
+        error = TDCCError(
+            category=TDCCErrorCategory.XML_VALIDATION_ERROR,
+            message=f"內部伺服器錯誤: {str(e)}",
+            function_code=locals().get("function_code", "UNKNOWN"),
+            rq_uid=locals().get("rq_uid")
         )
-        return Response(content=error_response, media_type="text/xml", status_code=500)
+        error_response = error.to_response_xml()
+        soap_response = TDCCErrorHandler.wrap_in_soap_envelope(error_response)
+        return Response(content=soap_response, media_type="text/xml", status_code=500)
 
 
 
@@ -239,26 +263,85 @@ async def _parse_xml_content(xml_content: str, rq_uid: Optional[str] = None):
             # 這是 Download 功能 (取得檔案)
             function_code = autoftpfun_element.text.strip()
             
-            # 先進行欄位驗證
-            validation_error = XMLFieldValidator.validate_xml_fields(
+            # 統一的欄位集合驗證 - 檢查缺少和多餘的欄位
+            validation_error = XMLFieldValidator.validate_complete_field_set(
                 xml_content, function_code, xml_template_manager, function_code, rq_uid
             )
-            
-            # 解析 XML（即使欄位驗證失敗也要解析，讓 Handler 處理錯誤）
-            parsed_data = xml_template_manager.parse_xml_with_template(xml_content, function_code)
-            
-            # 如果欄位驗證失敗，在 parsed_data 中加入錯誤資訊
+
+            # 如果有驗證錯誤，根據錯誤類型處理
             if validation_error:
-                parsed_data = parsed_data or {}
-                parsed_data["field_validation_error"] = validation_error
+                # 直接使用 XMLFieldValidator 返回的 TDCCError 物件
+                validation_xml = validation_error.to_response_xml()
+                soap_response = TDCCErrorHandler.wrap_in_soap_envelope(validation_xml)
+
+                # 判斷錯誤類型：缺少必要欄位 vs 未定義欄位
+                is_missing_field = "Missing required tag:" in validation_error.message
+                is_unknown_field = "Unknown tag:" in validation_error.message
+
+                if is_missing_field:
+                    # 缺少必要欄位：需要判斷是否影響檔案組成
+                    missing_tag = validation_error.message.split("Missing required tag: ")[1]
+
+                    # 動態讀取檔案組成必要欄位 (基於模板配置)
+                    file_composition_fields = xml_template_manager._get_file_composition_fields(function_code)
+
+                    if missing_tag in file_composition_fields:
+                        # 缺少檔案組成必要欄位：只回覆SOAP訊息，不產生檔案
+                        logger.info(f"缺少檔案組成必要欄位 {missing_tag}，僅回覆SOAP訊息，不產生檔案")
+                    else:
+                        # 缺少非檔案組成欄位：產生錯誤檔案
+                        logger.info(f"缺少非檔案組成欄位 {missing_tag}，產生錯誤檔案")
+                        should_generate_file = True
+
+                elif is_unknown_field:
+                    # 未定義欄位：產生錯誤檔案並上傳
+                    logger.info("發現未定義欄位，產生錯誤檔案")
+                    should_generate_file = True
+
+                # 產生錯誤檔案的統一邏輯
+                if locals().get('should_generate_file', False):
+                    # 提取基本欄位以生成正確的錯誤檔名
+                    try:
+                        basic_request_data = xml_template_manager._extract_basic_fields_for_error_file(xml_content)
+                    except Exception as e:
+                        logger.warning(f"無法提取基本欄位，使用預設命名: {str(e)}")
+                        basic_request_data = {}
+
+                    # 產生錯誤檔案並延遲上傳
+                    from app.core.download_response_handler import DownloadResponseHandler
+                    import threading
+                    import time
+
+                    response_handler = DownloadResponseHandler()
+                    error_file = response_handler.generate_error_xml_file_from_xml(
+                        validation_error.to_response_xml(), function_code, basic_request_data
+                    )
+
+                    if error_file:
+                        # 延遲2秒上傳
+                        def delayed_upload():
+                            time.sleep(2)
+                            response_handler.upload_file_to_sftp(error_file)
+                            logger.info(f"欄位驗證錯誤檔案已上傳: {error_file}")
+
+                        threading.Thread(target=delayed_upload, daemon=True).start()
+
+                raise ValueError(f"TDCC_ERROR:{soap_response}")
+
+            # 解析 XML 以獲取請求資料（驗證已通過）
+            parsed_data = xml_template_manager.parse_xml_with_template(xml_content, function_code)
+
+            # 如果解析失敗，處理解析錯誤
             if parsed_data is None:
-                error_response = TDCCErrorHandler.create_error_response(
-                    TDCCErrorType.BUSINESS_LOGIC_ERROR,
-                    function_code,
-                    f"模板解析失敗: {function_code}",
-                    rq_uid
-                )
-                raise ValueError(f"TDCC_ERROR:{error_response}")
+                # XML解析失敗，統一使用格式檢核回覆
+                parse_error = TDCCError(
+                    category=TDCCErrorCategory.XML_VALIDATION_ERROR,
+                    message=f"模板解析失敗: {function_code}",
+                    function_code=function_code,
+                    rq_uid=rq_uid
+                ).to_response_xml()
+                soap_response = TDCCErrorHandler.wrap_in_soap_envelope(parse_error)
+                raise ValueError(f"TDCC_ERROR:{soap_response}")
             
             logger.info(f"識別為Download功能: {function_code}")
             return function_code, parsed_data
@@ -271,15 +354,22 @@ async def _parse_xml_content(xml_content: str, rq_uid: Optional[str] = None):
             if msg_name in supported_upload_functions:
                 # 這是 Upload 功能 (要求檔案)
                 
-                # 先進行欄位驗證
+                # 先進行欄位驗證 - 使用新的錯誤分類
                 validation_error = XMLFieldValidator.validate_xml_fields(
                     xml_content, msg_name, upload_template_manager, msg_name, rq_uid
                 )
-                
-                # 解析 XML（即使欄位驗證失敗也要解析，讓 Handler 處理錯誤）
+
+                # 如果是XML驗證錯誤(未定義欄位)，直接回覆格式檢核錯誤
+                if validation_error and validation_error.category == TDCCErrorCategory.XML_VALIDATION_ERROR:
+                    # Upload功能直接回覆交易訊息格式檢核回覆，不產生檔案
+                    validation_response = validation_error.to_response_xml()
+                    soap_response = TDCCErrorHandler.wrap_in_soap_envelope(validation_response)
+                    raise ValueError(f"TDCC_ERROR:{soap_response}")
+
+                # 解析 XML
                 parsed_data = upload_template_manager.parse_xml_with_template(xml_content, msg_name)
-                
-                # 如果欄位驗證失敗，在 parsed_data 中加入錯誤資訊
+
+                # 如果是其他驗證錯誤，在 parsed_data 中加入錯誤資訊
                 if validation_error:
                     parsed_data = parsed_data or {}
                     parsed_data["field_validation_error"] = validation_error
@@ -306,28 +396,32 @@ async def _parse_xml_content(xml_content: str, rq_uid: Optional[str] = None):
                     logger.info(f"成功解析功能代碼: {function_code}")
                     return function_code, parsed_data
 
-        # 無法識別功能類型
-        error_response = TDCCErrorHandler.create_error_response(
-            TDCCErrorType.BUSINESS_LOGIC_ERROR,
-            "UNKNOWN",
-            "無法識別XML功能類型，且無法提取有效的功能代碼",
-            rq_uid
+        # 無法識別功能類型 - 使用交易訊息格式檢核回覆
+        error = TDCCError(
+            category=TDCCErrorCategory.XML_VALIDATION_ERROR,
+            message="無法識別XML功能類型，且無法提取有效的功能代碼",
+            function_code="UNKNOWN",
+            rq_uid=rq_uid
         )
-        raise ValueError(f"TDCC_ERROR:{error_response}")
+        error_response = error.to_response_xml()
+        soap_response = TDCCErrorHandler.wrap_in_soap_envelope(error_response)
+        raise ValueError(f"TDCC_ERROR:{soap_response}")
 
     except Exception as e:
         logger.error(f"XML內容解析失敗: {str(e)}")
         # 如果已經是 TDCC 錯誤，直接傳遞
         if str(e).startswith("TDCC_ERROR:"):
             raise
-        # 其他錯誤包裝成 TDCC 格式
-        error_response = TDCCErrorHandler.create_error_response(
-            TDCCErrorType.BUSINESS_LOGIC_ERROR,
-            "UNKNOWN",
-            f"XML格式錯誤: {str(e)}",
-            rq_uid
+        # 其他錯誤都包裝成交易訊息格式檢核回覆
+        error = TDCCError(
+            category=TDCCErrorCategory.XML_VALIDATION_ERROR,
+            message=f"XML格式錯誤: {str(e)}",
+            function_code="UNKNOWN",
+            rq_uid=rq_uid
         )
-        raise ValueError(f"TDCC_ERROR:{error_response}")
+        error_response = error.to_response_xml()
+        soap_response = TDCCErrorHandler.wrap_in_soap_envelope(error_response)
+        raise ValueError(f"TDCC_ERROR:{soap_response}")
 
 
 

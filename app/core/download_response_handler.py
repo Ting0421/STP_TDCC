@@ -24,9 +24,91 @@ class DownloadResponseHandler:
         """
         return f"產生檔案成功，檔案名稱{filename}"
     
+    def generate_error_xml_file_from_xml(
+        self,
+        error_xml: str,
+        function_code: str,
+        request_data: dict = None
+    ) -> Optional[str]:
+        """從已生成的XML內容直接產生錯誤檔案 - 使用原本命名邏輯"""
+        try:
+            # 使用原本的檔案命名邏輯
+            if request_data:
+                # 有請求資料時，使用原本的命名方式
+                broker_no = request_data.get('brkcod', request_data.get('broker_no', request_data.get('brk_cod', '1480')))
+                tx_cod = request_data.get('txcod', function_code.replace('F_FTP', ''))
+                date_str = datetime.now().strftime("%Y%m%d")
+
+                # 提取option參數
+                options = []
+                option1 = request_data.get('option1')
+                option2 = request_data.get('option2')
+
+                if option1:
+                    options.append(option1)
+                if option2:
+                    options.append(option2)
+
+                file_no = request_data.get('fileno', request_data.get('file_no', '000001'))
+
+                # 檢查是否缺少重要的檔名組成欄位
+                missing_fields = []
+                if not broker_no or broker_no == '1480':  # 預設值可能表示未提取到
+                    missing_fields.append('BrokerNo')
+                if not file_no or file_no == '000001':  # 預設值可能表示未提取到
+                    missing_fields.append('FileNo')
+
+                # 如果缺少重要欄位且選項也缺少，使用備用命名
+                if missing_fields and not options:
+                    logger.warning(f"缺少重要檔名欄位 {missing_fields} 且無選項，使用備用命名")
+                    time_str = datetime.now().strftime("%H%M%S")
+                    error_filename = f"1480_{tx_cod}_{date_str}_{time_str}_error.xml"
+                else:
+                    # 組合檔案名稱
+                    if options:
+                        options_str = "_".join(options)
+                        error_filename = f"{broker_no}_{tx_cod}_{date_str}_{options_str}_{file_no}.xml"
+                    else:
+                        error_filename = f"{broker_no}_{tx_cod}_{date_str}_{file_no}.xml"
+            else:
+                # 沒有請求資料時的備用命名
+                date_str = datetime.now().strftime("%Y%m%d")
+                time_str = datetime.now().strftime("%H%M%S")
+                tx_cod = function_code.replace('F_FTP', '')
+                error_filename = f"1480_{tx_cod}_{date_str}_{time_str}_error.xml"
+
+            # 確保 data/files 目錄存在
+            os.makedirs("data/files", exist_ok=True)
+            error_file_path = os.path.join("data/files", error_filename)
+
+            # 包裝XML到SOAP envelope中
+            soap_wrapped_xml = self._wrap_xml_in_soap_envelope(error_xml)
+
+            # 寫入錯誤 XML 檔案
+            with open(error_file_path, 'w', encoding='utf-8') as f:
+                f.write(soap_wrapped_xml)
+
+            logger.info(f"錯誤XML檔案已生成: {error_file_path}")
+            return error_file_path
+
+        except Exception as e:
+            logger.error(f"產生錯誤XML檔案失敗: {str(e)}")
+            return None
+
+    def _wrap_xml_in_soap_envelope(self, xml_content: str) -> str:
+        """將XML內容包裝到SOAP envelope中"""
+        return f'''<?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+    <soap:Body>
+        <SubmitXmlSyncResponse xmlns="http://www.cedar.com.tw/bluestar/">
+            {xml_content}
+        </SubmitXmlSyncResponse>
+    </soap:Body>
+</soap:Envelope>'''
+
     def generate_error_xml_file(
-        self, 
-        error_message: str, 
+        self,
+        error_message: str,
         function_code: str,
         request_data: dict
     ) -> Optional[str]:

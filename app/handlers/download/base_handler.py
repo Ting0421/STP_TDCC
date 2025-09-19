@@ -7,6 +7,7 @@ from typing import Any, Dict, Optional
 from loguru import logger
 
 from app.core.download_response_handler import DownloadResponseHandler
+from app.core.tdcc_error_handler import TDCCError
 from app.models.base_xml_model import APIResponse
 from app.services.sftp_service import SFTPService
 
@@ -31,18 +32,25 @@ class BaseHandler(ABC):
             # 檢查是否有欄位驗證錯誤
             if "field_validation_error" in request_data:
                 logger.warning("發現欄位驗證錯誤，產生錯誤檔案")
-                # 提取錯誤訊息（移除 SOAP envelope）
-                error_xml = request_data["field_validation_error"]
-                if error_xml.startswith("<?xml"):
-                    # 從完整的 SOAP 回應中提取錯誤訊息
-                    import re
-                    error_msg_match = re.search(r'<ERRORMSG>(.*?)</ERRORMSG>', error_xml, re.DOTALL)
-                    error_message = error_msg_match.group(1).strip() if error_msg_match else "欄位驗證失敗"
-                else:
-                    error_message = error_xml
-                
-                function_code = request_data.get('autoftpfun', 'UNKNOWN')
-                return self.handle_error(error_message, function_code, request_data)
+
+                validation_error = request_data["field_validation_error"]
+
+                # 如果是TDCCError物件，使用新的錯誤處理
+                if isinstance(validation_error, TDCCError):
+                    return self.handle_typed_error(validation_error, request_data)
+
+                # 舊格式的字串錯誤，保持向後兼容
+                if isinstance(validation_error, str):
+                    if validation_error.startswith("<?xml"):
+                        # 從完整的 SOAP 回應中提取錯誤訊息
+                        import re
+                        error_msg_match = re.search(r'<ERRORMSG>(.*?)</ERRORMSG>', validation_error, re.DOTALL)
+                        error_message = error_msg_match.group(1).strip() if error_msg_match else "欄位驗證失敗"
+                    else:
+                        error_message = validation_error
+
+                    function_code = request_data.get('autoftpfun', 'UNKNOWN')
+                    return self.handle_error(error_message, function_code, request_data)
 
             # 處理請求並生成回應檔案
             response = self.process_request(request_data)
@@ -98,18 +106,61 @@ class BaseHandler(ABC):
             file_path=file_path
         )
     
+    def handle_typed_error(self, error: TDCCError, request_data: Dict[str, Any] = None) -> APIResponse:
+        """處理分類的TDCC錯誤 - 新的統一錯誤處理"""
+        try:
+            # 生成對應的錯誤XML
+            error_xml = error.to_response_xml()
+
+            # 產生錯誤檔案 (傳遞請求資料)
+            error_file_path = self.download_response_handler.generate_error_xml_file_from_xml(
+                error_xml, error.function_code, request_data
+            )
+
+            if error_file_path:
+                # 延遲上傳錯誤檔案 (保持TDCC模擬)
+                threading.Thread(
+                    target=self._delayed_sftp_upload,
+                    args=(request_data or {}, error_file_path),  # 使用實際的request_data
+                    daemon=True
+                ).start()
+
+                filename = os.path.basename(error_file_path)
+                success_message = self.download_response_handler.generate_success_response(filename)
+
+                return APIResponse(
+                    success=True,  # 即使是錯誤，也要回傳 success=True 因為已產生檔案
+                    message=success_message + f" 錯誤檔案將在2秒後上傳至SFTP",
+                    file_path=error_file_path
+                )
+
+            # 如果無法產生錯誤檔案，回傳失敗
+            return APIResponse(
+                success=False,
+                message=f"錯誤處理失敗: {error.message}"
+            )
+
+        except Exception as e:
+            logger.error(f"錯誤處理失敗: {str(e)}")
+            return APIResponse(
+                success=False,
+                message=f"錯誤處理失敗: {error.message}"
+            )
+
     def handle_error(self, error_message: str, function_code: str, request_data: Dict[str, Any]) -> APIResponse:
-        """統一處理錯誤情況"""
+        """向後兼容的錯誤處理方法"""
+        logger.warning("使用舊版錯誤處理方法，建議更新到 handle_typed_error")
+
         # 產生錯誤 XML 檔案
         error_file_path = self.download_response_handler.generate_error_xml_file(
             error_message, function_code, request_data
         )
-        
+
         if error_file_path:
             # 上傳錯誤檔案並回傳成功訊息格式
             upload_success = self.download_response_handler.upload_file_to_sftp(error_file_path)
             filename = os.path.basename(error_file_path)
-            
+
             if upload_success:
                 success_message = self.download_response_handler.generate_success_response(filename)
                 return APIResponse(
@@ -117,7 +168,7 @@ class BaseHandler(ABC):
                     message=success_message,
                     file_path=error_file_path
                 )
-        
+
         # 如果無法產生錯誤檔案，回傳失敗
         return APIResponse(
             success=False,
