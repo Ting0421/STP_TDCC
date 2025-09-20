@@ -1,16 +1,13 @@
-import os
 from typing import Any, Dict, Optional
 
 from loguru import logger
 from pydantic import ValidationError
 
+from app.core.tdcc_error_handler import TDCCError, TDCCErrorHandler
 from app.handlers.download.base_handler import BaseHandler
 from app.models.base_xml_model import APIResponse
 from app.models.download_xml_model import FPC165Request
 from app.services.file_matcher import FileMatcherService
-from app.core.tdcc_error_handler import TDCCErrorHandler, TDCCError
-from app.utils.tdcc_naming import TDCCNamingUtils
-from app.utils.timezone import get_current_time
 
 
 class FPC165Handler(BaseHandler):
@@ -95,4 +92,3 @@ class FPC165Handler(BaseHandler):
         except Exception as e:
             logger.error(f"FPC165檔案生成失敗: {str(e)}")
             return None
-

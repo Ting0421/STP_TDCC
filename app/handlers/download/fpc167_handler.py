@@ -1,55 +1,69 @@
-import os
 from typing import Any, Dict, Optional
 
 from loguru import logger
+from pydantic import ValidationError
 
+from app.core.tdcc_error_handler import TDCCError, TDCCErrorHandler
 from app.handlers.download.base_handler import BaseHandler
 from app.models.base_xml_model import APIResponse
 from app.models.download_xml_model import FPC167Request
 from app.services.file_matcher import FileMatcherService
-from app.utils.tdcc_naming import TDCCNamingUtils
-from app.utils.timezone import get_current_time
 
 
 class FPC167Handler(BaseHandler):
     def __init__(self):
         super().__init__()
         self.file_matcher = FileMatcherService()
+        self.function_code = "167F_FTP"
 
     def process_request(self, request_data: Dict[str, Any]) -> APIResponse:
         try:
-            # 解析FPC167請求
+            # 1. 驗證FPC167特定的option參數
+            validation_error = self._validate_fpc167_options(request_data)
+            if validation_error:
+                return self.handle_typed_error(validation_error)
+
+            # 2. 解析為強類型模型
             fpc167_request = FPC167Request(**request_data)
 
-            # 模擬生成存券劃撥轉帳資料
+            # 3. 生成回應檔案 (保持延遲上傳邏輯)
             response_file = self.generate_response_file(request_data)
 
-            # 根據Option1決定訊息
-            option1 = fpc167_request.option1
-            report_type = self._get_report_type_name(option1)
+            if response_file:
+                return self.handle_success(response_file)
+            else:
+                # 檔案生成失敗 → 系統錯誤
+                error = TDCCErrorHandler.handle_system_error(
+                    "檔案生成失敗", self.function_code, request_data.get("rq_uid")
+                )
+                return self.handle_typed_error(error)
 
-            return APIResponse(
-                success=True,
-                message=f"FPC167{report_type}收檔處理完成",
-                data={
-                    "tx_cod": fpc167_request.tx_cod,
-                    "brk_cod": fpc167_request.brk_cod,
-                    "broker_no": fpc167_request.broker_no,
-                    "stock_no_start": fpc167_request.stock_no_start,
-                    "stock_no_end": fpc167_request.stock_no_end,
-                    "inq_txn_id": fpc167_request.inq_txn_id,
-                    "inq_date": fpc167_request.inq_date,
-                    "option1": fpc167_request.option1,
-                    "stock_kind": fpc167_request.stock_kind,
-                    "report_type": report_type,
-                    "processed_time": get_current_time().isoformat(),
-                },
-                file_path=response_file,
+        except ValidationError as e:
+            # Pydantic驗證錯誤 → 欄位驗證失敗
+            error = TDCCErrorHandler.handle_field_validation(
+                "request_validation", str(e), self.function_code, request_data.get("rq_uid")
+            )
+            return self.handle_typed_error(error)
+        except Exception as e:
+            # 其他錯誤 → 系統錯誤
+            logger.error(f"FPC167處理失敗: {str(e)}")
+            error = TDCCErrorHandler.handle_system_error(
+                f"FPC167處理失敗: {str(e)}", self.function_code, request_data.get("rq_uid")
+            )
+            return self.handle_typed_error(error)
+
+    def _validate_fpc167_options(self, request_data: Dict[str, Any]) -> Optional[TDCCError]:
+        """驗證FPC167特定的option1參數"""
+        rq_uid = request_data.get("rq_uid")
+
+        # 驗證option1 (查詢類別)
+        option1 = request_data.get("option1")
+        if option1 and option1 not in ["0", "1", "2", "3", "7"]:
+            return TDCCErrorHandler.handle_field_validation(
+                "option1", f"Invalid value: {option1}, expected 0, 1, 2, 3, or 7", self.function_code, rq_uid
             )
 
-        except Exception as e:
-            logger.error(f"FPC167處理失敗: {str(e)}")
-            return APIResponse(success=False, message=f"FPC167處理失敗: {str(e)}")
+        return None
 
     def _get_report_type_name(self, option1: str) -> str:
         """根據Option1取得報表類型名稱"""
@@ -76,10 +90,9 @@ class FPC167Handler(BaseHandler):
     def generate_response_file(self, request_data: Dict[str, Any]) -> Optional[str]:
         """
         使用新的檔案處理邏輯：從 resources/dynamic 抓取預設檔案並重新命名
-        FPC167 檔案命名格式：brkid_filecode_yyyymmdd_option1_SN
         """
         try:
-            logger.info("開始使用新的檔案處理邏輯：從 resources/dynamic 抓取預設檔案 (FPC167)")
+            logger.info("開始使用新的檔案處理邏輯：從 resources/dynamic 抓取預設檔案")
 
             # 使用檔案匹配服務處理整個流程
             zip_file_path = self.file_matcher.process_file_request(request_data)
@@ -88,46 +101,9 @@ class FPC167Handler(BaseHandler):
                 logger.info(f"FPC167回應檔案已生成: {zip_file_path}")
                 return zip_file_path
             else:
-                logger.error("檔案處理失敗，生成錯誤XML檔案")
-                return self._generate_error_file(request_data, "找不到匹配的檔案或檔案處理失敗")
+                logger.error("檔案處理失敗")
+                return None
 
         except Exception as e:
             logger.error(f"FPC167檔案生成失敗: {str(e)}")
-            # 生成錯誤XML檔案
-            return self._generate_error_file(request_data, str(e))
-
-    def _generate_error_file(self, request_data: Dict[str, Any], error_message: str) -> Optional[str]:
-        """生成錯誤XML檔案"""
-        try:
-            # 取得TDCC命名參數
-            participant_code = request_data.get("brk_cod", "9800")
-            transaction_code = "167"
-            stock_no_start = request_data.get("stock_no_start", "000000")
-            stock_no_end = request_data.get("stock_no_end", "999999")
-            option1 = request_data.get("option1", "0")
-            # FPC167檔名格式：參加人_交易代號_日期_option1_序號
-            options = [option1]
-            sequence = TDCCNamingUtils.parse_sequence_number(request_data)
-
-            # 確保目錄存在
-            output_dir = "./data/files"
-            os.makedirs(output_dir, exist_ok=True)
-
-            # 生成錯誤XML檔案
-            xml_filename = TDCCNamingUtils.generate_failure_filename(
-                participant_code, transaction_code, options, sequence
-            )
-            xml_file_path = os.path.join(output_dir, xml_filename)
-
-            # 生成錯誤XML內容
-            xml_content = TDCCNamingUtils.generate_error_xml_content(error_message, transaction_code)
-
-            with open(xml_file_path, "w", encoding="utf-8") as f:
-                f.write(xml_content)
-
-            logger.error(f"FPC167錯誤檔案已生成: {xml_file_path}")
-            return xml_file_path
-
-        except Exception as e:
-            logger.error(f"FPC167錯誤檔案生成失敗: {str(e)}")
             return None

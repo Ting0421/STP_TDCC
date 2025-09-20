@@ -1,61 +1,79 @@
-import os
 from typing import Any, Dict, Optional
 
 from loguru import logger
+from pydantic import ValidationError
 
+from app.core.tdcc_error_handler import TDCCError, TDCCErrorHandler
 from app.handlers.download.base_handler import BaseHandler
 from app.models.base_xml_model import APIResponse
 from app.models.download_xml_model import FPC374Request
 from app.services.file_matcher import FileMatcherService
-from app.utils.tdcc_naming import TDCCNamingUtils
-from app.utils.timezone import get_current_time
 
 
 class FPC374Handler(BaseHandler):
     def __init__(self):
         super().__init__()
         self.file_matcher = FileMatcherService()
+        self.function_code = "374F_FTP"
 
     def process_request(self, request_data: Dict[str, Any]) -> APIResponse:
         try:
-            # 解析FPC374請求
+            # 1. 驗證FPC374特定的參數
+            validation_error = self._validate_fpc374_options(request_data)
+            if validation_error:
+                return self.handle_typed_error(validation_error)
+
+            # 2. 解析為強類型模型
             fpc374_request = FPC374Request(**request_data)
 
-            # 驗證取借日格式
-            if not self._validate_take_borrow_date(fpc374_request.take_borrow_date):
-                return APIResponse(
-                    success=False, message=f"FPC374處理失敗: 取借日格式錯誤 ({fpc374_request.take_borrow_date})"
-                )
-
-            # 模擬生成借券明細資料
+            # 3. 生成回應檔案 (保持延遲上傳邏輯)
             response_file = self.generate_response_file(request_data)
 
-            # 根據Option1決定訊息
-            option1 = fpc374_request.option1
-            query_type = self._get_query_type_name(option1)
+            if response_file:
+                return self.handle_success(response_file)
+            else:
+                # 檔案生成失敗 → 系統錯誤
+                error = TDCCErrorHandler.handle_system_error(
+                    "檔案生成失敗", self.function_code, request_data.get("rq_uid")
+                )
+                return self.handle_typed_error(error)
 
-            # 格式化取借日顯示
-            take_borrow_date_display = self._format_take_borrow_date_display(fpc374_request.take_borrow_date)
+        except ValidationError as e:
+            # Pydantic驗證錯誤 → 欄位驗證失敗
+            error = TDCCErrorHandler.handle_field_validation(
+                "request_validation", str(e), self.function_code, request_data.get("rq_uid")
+            )
+            return self.handle_typed_error(error)
+        except Exception as e:
+            # 其他錯誤 → 系統錯誤
+            logger.error(f"FPC374處理失敗: {str(e)}")
+            error = TDCCErrorHandler.handle_system_error(
+                f"FPC374處理失敗: {str(e)}", self.function_code, request_data.get("rq_uid")
+            )
+            return self.handle_typed_error(error)
 
-            return APIResponse(
-                success=True,
-                message=f"FPC374{query_type}明細資料收檔處理完成",
-                data={
-                    "tx_cod": fpc374_request.tx_cod,
-                    "brk_cod": fpc374_request.brk_cod,
-                    "broker_no": fpc374_request.broker_no,
-                    "take_borrow_date": fpc374_request.take_borrow_date,
-                    "take_borrow_date_display": take_borrow_date_display,
-                    "option1": fpc374_request.option1,
-                    "query_type": query_type,
-                    "processed_time": get_current_time().isoformat(),
-                },
-                file_path=response_file,
+    def _validate_fpc374_options(self, request_data: Dict[str, Any]) -> Optional[TDCCError]:
+        """驗證FPC374特定的option1和take_borrow_date參數"""
+        rq_uid = request_data.get("rq_uid")
+
+        # 驗證option1 (查詢類型)
+        option1 = request_data.get("option1")
+        if option1 and option1 not in ["1", "2", "5", "6"]:
+            return TDCCErrorHandler.handle_field_validation(
+                "option1", f"Invalid value: {option1}, expected 1, 2, 5, or 6", self.function_code, rq_uid
             )
 
-        except Exception as e:
-            logger.error(f"FPC374處理失敗: {str(e)}")
-            return APIResponse(success=False, message=f"FPC374處理失敗: {str(e)}")
+        # 驗證take_borrow_date格式
+        take_borrow_date = request_data.get("take_borrow_date", "0000000")
+        if not self._validate_take_borrow_date(take_borrow_date):
+            return TDCCErrorHandler.handle_field_validation(
+                "take_borrow_date",
+                f"Invalid format: {take_borrow_date}, expected 7-digit number",
+                self.function_code,
+                rq_uid,
+            )
+
+        return None
 
     def _get_query_type_name(self, option1: str) -> str:
         """根據Option1取得查詢類型名稱"""
@@ -101,10 +119,9 @@ class FPC374Handler(BaseHandler):
     def generate_response_file(self, request_data: Dict[str, Any]) -> Optional[str]:
         """
         使用新的檔案處理邏輯：從 resources/dynamic 抓取預設檔案並重新命名
-        FPC374 檔案命名格式：brkid_filecode_yyyymmdd_option1_SN
         """
         try:
-            logger.info("開始使用新的檔案處理邏輯：從 resources/dynamic 抓取預設檔案 (FPC374)")
+            logger.info("開始使用新的檔案處理邏輯：從 resources/dynamic 抓取預設檔案")
 
             # 使用檔案匹配服務處理整個流程
             zip_file_path = self.file_matcher.process_file_request(request_data)
@@ -113,44 +130,9 @@ class FPC374Handler(BaseHandler):
                 logger.info(f"FPC374回應檔案已生成: {zip_file_path}")
                 return zip_file_path
             else:
-                logger.error("檔案處理失敗，生成錯誤XML檔案")
-                return self._generate_error_file(request_data, "找不到匹配的檔案或檔案處理失敗")
+                logger.error("檔案處理失敗")
+                return None
 
         except Exception as e:
             logger.error(f"FPC374檔案生成失敗: {str(e)}")
-            # 生成錯誤XML檔案
-            return self._generate_error_file(request_data, str(e))
-
-    def _generate_error_file(self, request_data: Dict[str, Any], error_message: str) -> Optional[str]:
-        """生成錯誤XML檔案"""
-        try:
-            # 取得TDCC命名參數
-            participant_code = request_data.get("brk_cod", "1480")
-            transaction_code = "374"
-            option1 = request_data.get("option1", "1")
-            # FPC374檔名格式：參加人_交易代號_日期_option1_序號
-            options = [option1]
-            sequence = TDCCNamingUtils.parse_sequence_number(request_data)
-
-            # 確保目錄存在
-            output_dir = "./data/files"
-            os.makedirs(output_dir, exist_ok=True)
-
-            # 生成錯誤XML檔案
-            xml_filename = TDCCNamingUtils.generate_failure_filename(
-                participant_code, transaction_code, options, sequence
-            )
-            xml_file_path = os.path.join(output_dir, xml_filename)
-
-            # 生成錯誤XML內容
-            xml_content = TDCCNamingUtils.generate_error_xml_content(error_message, transaction_code)
-
-            with open(xml_file_path, "w", encoding="utf-8") as f:
-                f.write(xml_content)
-
-            logger.error(f"FPC374錯誤檔案已生成: {xml_file_path}")
-            return xml_file_path
-
-        except Exception as e:
-            logger.error(f"FPC374錯誤檔案生成失敗: {str(e)}")
             return None
