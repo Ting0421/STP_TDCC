@@ -67,10 +67,11 @@ class BaseUploadHandler(ABC):
         header = request_data.get("header")
         rq_uid = header.rq_uid if header and hasattr(header, "rq_uid") else ""
         exe_brk_cod = request_data.get("exe_brk_cod", request_data.get("brk_cod", "1480"))
-        
-        # 使用新的模板系統生成成功回應
-        success_xml = self.response_builder.build_success_response(
-            self.function_code, rq_uid, exe_brk_cod, self.function_code, message
+
+        # 只生成 BlueStar XML，不包含 SOAP 封套，讓上層統一處理
+        fields = self.response_builder.templates.get_success_fields(exe_brk_cod, self.function_code, message)
+        success_xml = self.response_builder.soap_manager.generate_bluestar_xml(
+            self.function_code, fields, rq_uid, "0"
         )
 
         return APIResponse(
@@ -82,10 +83,11 @@ class BaseUploadHandler(ABC):
         # 處理header物件
         header = request_data.get("header")
         rq_uid = header.rq_uid if header and hasattr(header, "rq_uid") else ""
-        
-        # 使用新的模板系統生成錯誤回應
-        failure_xml = self.response_builder.build_field_validation_error(
-            self.function_code, error_message, rq_uid
+
+        # 只生成 BlueStar XML，不包含 SOAP 封套，讓上層統一處理
+        fields = self.response_builder.templates.get_field_validation_error_fields(error_message)
+        failure_xml = self.response_builder.soap_manager.generate_bluestar_xml(
+            self.function_code, fields, rq_uid, "1"
         )
 
         return APIResponse(
