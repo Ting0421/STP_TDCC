@@ -44,13 +44,6 @@ fields_config:
     Option1: "1"             # 預設保管機構查詢
     FileNo: "000000"
 
-  # FPCB99特定的驗證規則
-  validation_overrides:
-    required_fields: ["autoftpfun", "TxCod", "BrkCod", "CustodianNo", "Option1"]
-    Option1:
-      allowed_values: ["1", "2"]  # 1=保管機構查詢, 2=證券商查詢
-    BrokerNoLen:
-      allowed_values: ["02", "03", "04"]  # 支援2-4位證商代號長度
 
 # 回應文件生成設定
 response_generation:

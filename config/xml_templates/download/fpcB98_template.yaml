@@ -44,10 +44,6 @@ fields_config:
     Option1: "1"           # 預設查詢類別：保管機構查詢
     FileNo: "000001"       # 預設檔案序號
 
-  # FPC B98特定的驗證規則
-  validation_overrides:
-    required_fields: ["autoftpfun", "TxCod", "BrkCod"]
-    option1_values: ["1", "2"]
 
 # 回應文件生成設定
 response_generation:

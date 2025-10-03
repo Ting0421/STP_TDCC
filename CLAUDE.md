@@ -133,11 +133,34 @@ curl -X DELETE "http://localhost:8000/sftp/delete-all-files?remote_path=/files"
 #### Download Flow (取得檔案)
 1. **Request Reception**: XML messages received via SOAP or REST
 2. **Function Detection**: Extract `autoftpfun` business function code
-3. **Handler Selection**: Factory selects appropriate `FPC{number}Handler`
-4. **Template Processing**: XML parsed using YAML templates to Python models
-5. **File Processing**: Handler processes resource files and generates ZIP responses
-6. **SFTP Upload**: Generated files uploaded to configured SFTP server
-7. **Response**: SOAP/REST response sent back to client
+3. **Field Validation**: Unified field validation using `XMLFieldValidator.validate_complete_field_set`
+   - **Missing File-Composition Fields**: Dynamically determined from template `file_naming.options_included` + base fields (BrokerNo, TxCod, FileNo)
+     - Return SOAP error only, no file generation
+   - **Missing Non-File-Composition Fields**: Return SOAP error + generate error XML file + SFTP upload
+   - **Unknown/Undefined Fields**: Return SOAP error + generate error XML file + SFTP upload
+4. **Handler Selection**: Factory selects appropriate `FPC{number}Handler`
+5. **Template Processing**: XML parsed using YAML templates to Python models (only if validation passed)
+6. **File Processing**: Handler processes resource files and generates ZIP responses
+7. **SFTP Upload**: Generated files uploaded to configured SFTP server with 2-second delay
+8. **Response**: Standard "交易訊息格式檢核回覆" format with StatusCode 0/1
+
+**Error File Naming Convention**: `{BrokerNo}_{TxCod}_{YYYYMMDD}_{Options}_{FileNo}.xml`
+**Response Format**: Uses TDCC standard "交易訊息格式檢核回覆" instead of complex business response
+
+**Supported Download Functions**: All 13 download functions use the unified validation logic:
+- **FPC165** (存券交易日結資料): Option1 + Option2
+- **FPC167** (權益工具明細): Option1 only
+- **FPC180** (融資融券資料): Option1 only
+- **FPC182** (借券明細資料): Option1 only
+- **FPC185** (庫存股明細): Option1 + Option2
+- **FPC374** (ETF/ETN明細): Option1 only
+- **FPC781** (投資組合保證金): Option1 only
+- **FPC783** (結算擔保品): Option1 only
+- **FPCA68** (借券明細轉換): Option1 only
+- **FPCB02** (擔保品維持比率): Option1 + Option2
+- **FPCB98** (投組保證金明細): Option1 only
+- **FPCB99** (投組保證金彙總): Option1 only
+- **FPCK17** (實物交割明細): Option1 only
 
 #### Upload Flow (要求檔案)
 1. **Request Reception**: XML messages with `MsgName` attribute

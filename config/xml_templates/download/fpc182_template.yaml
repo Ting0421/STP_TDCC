@@ -36,9 +36,6 @@ fields_config:
     Option1: "0"         # 預設集中市場
     FileNo: "000001"     # 預設6位序號
 
-  # FPC182特定的驗證規則
-  validation_overrides:
-    required_fields: ["autoftpfun", "TxCod", "BrkCod"]
 
 # 回應文件生成設定
 response_generation:

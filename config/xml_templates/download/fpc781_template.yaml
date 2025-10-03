@@ -40,10 +40,6 @@ fields_config:
     Option1: "0"         # 預設全部
     FileNo: "000001"     # 預設6位序號
 
-  # FPC781特定的驗證規則
-  validation_overrides:
-    required_fields: ["autoftpfun", "TxCod", "BrkCod"]
-    # 證券商執行時BrokerNo必輸，保管機構執行時CustodianNo必輸
 
 # 回應文件生成設定
 response_generation:

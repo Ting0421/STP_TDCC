@@ -49,9 +49,6 @@ fields_config:
     Option2: "1"           # 預設幣別：新台幣
     FileNo: "000001"       # 預設檔案序號
 
-  # FPC B02特定的驗證規則
-  validation_overrides:
-    required_fields: ["autoftpfun", "TxCod", "BrkCod"]
 
 # 回應文件生成設定
 response_generation:

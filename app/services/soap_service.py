@@ -14,7 +14,10 @@ class SOAPService:
     def parse_soap_request(self, soap_content: str) -> Dict[str, Any]:
         """解析SOAP請求並提取內部的XML內容"""
         try:
-            logger.info(f"接收到SOAP請求: {soap_content[:500]}...")
+            # 記錄完整的接收電文，不截斷
+            logger.info("=== 完整接收電文開始 ===")
+            logger.info(soap_content)
+            logger.info("=== 完整接收電文結束 ===")
 
             # 解析SOAP封包
             root = ET.fromstring(soap_content)
@@ -43,11 +46,11 @@ class SOAPService:
             if str_xml_element is not None:
                 # CDATA內容在text屬性中
                 raw_xml = str_xml_element.text or ""
-                logger.info(f"從strXml提取原始內容: {raw_xml[:100]}...")
+                logger.debug(f"從strXml提取原始內容: {raw_xml[:100]}...")
 
                 # 轉換簡單標籤格式為BlueStar格式
                 xml_content = self._convert_to_bluestar_format(raw_xml)
-                logger.info(f"轉換後的BlueStar格式: {xml_content[:200]}...")
+                logger.debug(f"轉換後的BlueStar格式: {xml_content[:200]}...")
             else:
                 # 嘗試舊的方法 - 直接從子元素提取
                 for child in submit_element:
@@ -60,8 +63,8 @@ class SOAPService:
                     # 如果沒有子元素，可能內容是文字
                     xml_content = submit_element.text or ""
 
-            logger.info(f"提取到的XML內容: {xml_content[:200]}...")
-            logger.info(f"提取到的RqUid: {rq_uid}")
+            logger.debug(f"提取到的XML內容: {xml_content[:200]}...")
+            logger.debug(f"提取到的RqUid: {rq_uid}")
 
             return {"xml_content": xml_content, "rq_uid": rq_uid, "authentication": self._extract_auth(soap_content)}
 
@@ -73,23 +76,26 @@ class SOAPService:
         """從HTTP headers中提取認證資訊（這將由FastAPI處理）"""
         return None
 
-    def generate_soap_response(
+    def generate_legacy_soap_response(
         self,
         success: bool,
         message: str,
-        data: Optional[Dict] = None,
-        file_path: Optional[str] = None,
         rq_uid: Optional[str] = None,
     ) -> str:
-        """生成符合TDCC規範的SOAP回應"""
-
+        """生成舊版 SOAP 回應（僅用於向後相容）
+        
+        注意: 此方法不符合 TDCC 規範，僅用於系統內部錯誤
+        新的錯誤處理應使用 TDCCErrorHandler
+        """
+        from uuid import uuid4
+        
         # 根據TDCC規範設定狀態碼
         status = "0" if success else "1"  # 0=連線正常, 1=錯誤
         status_code = "0" if success else "1001"  # 0=成功, 其他=錯誤代碼
 
         # 使用原始請求的UUID或生成新的
         if not rq_uid:
-            rq_uid = str(uuid.uuid4())
+            rq_uid = str(uuid4())
 
         soap_response = f"""<?xml version="1.0" ?>
 <soap:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"

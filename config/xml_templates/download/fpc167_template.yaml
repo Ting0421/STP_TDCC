@@ -56,9 +56,6 @@ fields_config:
     StockKindLen: "01"
     StockKind: "0"          # 預設證券類別
 
-  # FPC167特定的驗證規則
-  validation_overrides:
-    required_fields: ["autoftpfun", "TxCod", "BrkCod"]
 
 # 回應文件生成設定
 response_generation:
