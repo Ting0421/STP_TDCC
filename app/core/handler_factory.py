@@ -35,6 +35,7 @@ from app.handlers.upload.stp780_handler import STP780Handler
 from app.handlers.upload.stpB00_handler import STPB00Handler
 from app.handlers.upload.stpB01_handler import STPB01Handler
 from app.handlers.upload.stpA50_handler import STPA50Handler
+from app.handlers.upload.stpAutoFTP_Manage_handler import STPAutoFTP_ManageHandler
 
 
 class HandlerFactory:
@@ -73,6 +74,7 @@ class HandlerFactory:
         "B00": STPB00Handler,
         "B01": STPB01Handler,
         "A50": STPA50Handler,
+        "AutoFTP_Manage": STPAutoFTP_ManageHandler,
     }
 
     @classmethod

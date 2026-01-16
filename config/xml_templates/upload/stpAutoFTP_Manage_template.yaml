@@ -1,0 +1,99 @@
+# STPAutoFTP_Manage SFTP密碼管理功能模板
+
+# AutoFTP_Manage 專用欄位配置
+fields_config:
+  # 必要欄位
+  required_fields:
+    - "RqUid"
+    - "App"
+    - "BrokerNo"
+    - "TxnId"
+    - "TxnTime"
+    - "Password"
+    - "NewPassword"
+    - "ConfirmPassword"
+
+  # 欄位預設值
+  default_overrides:
+    App: "XML"
+
+  # 驗證規則
+  validation_overrides:
+    required_fields: ["RqUid", "App", "BrokerNo", "TxnId", "TxnTime", "Password", "NewPassword", "ConfirmPassword"]
+
+# 回覆訊息生成設定
+response_generation:
+  messages:
+    success:
+      FTP: "登入密碼變更成功"
+      TXT: "壓縮密碼變更成功"
+    error: "{error_message}"
+
+# AutoFTP_Manage 特定的業務邏輯設定
+business_logic:
+  description: "SFTP密碼管理功能"
+  validation_mode: "strict"
+
+  # 特殊驗證規則
+  special_validations:
+    - field: "RqUid"
+      type: "regex"
+      pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+      description: "UUID格式驗證 (8-4-4-4-12)"
+
+    - field: "App"
+      type: "enum"
+      values: ["XML"]
+      description: "應用類型必須為XML"
+
+    - field: "TxnId"
+      type: "enum"
+      values: ["FTP", "TXT"]
+      description: "交易類型: FTP(登入密碼) 或 TXT(壓縮密碼)"
+
+    - field: "TxnTime"
+      type: "regex"
+      pattern: "^[0-9]{14}$"
+      description: "交易時間格式 YYYYMMDDHHMMSS"
+
+    - field: "BrokerNo"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "券商代號格式 (4位數字)"
+
+  # 條件性業務規則
+  conditional_rules:
+    password_match:
+      trigger: "always"
+      requirements:
+        - field: "NewPassword"
+          rule: "新密碼必須與確認密碼一致"
+          validation: "NewPassword == ConfirmPassword"
+
+# 測試模板 (用於開發測試)
+test_templates:
+  sftp_password_test:
+    description: "SFTP登入密碼變更測試"
+    xml_template: |
+      <BlueStar MsgName="AutoFTP_Manage" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="12345678-1234-1234-1234-123456789012" Status="0">
+          <App>XML</App>
+          <BrokerNo>1480</BrokerNo>
+          <TxnId>FTP</TxnId>
+          <TxnTime>20260114120000</TxnTime>
+          <Password>oldpass123</Password>
+          <NewPassword>newpass456</NewPassword>
+          <ConfirmPassword>newpass456</ConfirmPassword>
+      </BlueStar>
+
+  txt_password_test:
+    description: "TXT壓縮密碼變更測試"
+    xml_template: |
+      <BlueStar MsgName="AutoFTP_Manage" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="87654321-4321-4321-4321-210987654321" Status="0">
+          <App>XML</App>
+          <BrokerNo>1480</BrokerNo>
+          <TxnId>TXT</TxnId>
+          <TxnTime>20260114120000</TxnTime>
+          <Password>oldzip123</Password>
+          <NewPassword>newzip456</NewPassword>
+          <ConfirmPassword>newzip456</ConfirmPassword>
+      </BlueStar>
