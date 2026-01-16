@@ -6,7 +6,6 @@ AutoFTP_Manage Handler - SFTP 密碼管理功能
 from loguru import logger
 
 from app.handlers.upload.base_upload_handler import BaseUploadHandler
-from app.models.handler_result import HandlerResult
 
 
 class STPAutoFTP_ManageHandler(BaseUploadHandler):
@@ -50,7 +49,7 @@ class STPAutoFTP_ManageHandler(BaseUploadHandler):
 
         return True, "驗證通過"
 
-    def process_upload(self, request_data: dict) -> HandlerResult:
+    def process_upload(self, request_data: dict) -> tuple[bool, str]:
         """
         處理 SFTP 密碼變更請求
 
@@ -64,7 +63,7 @@ class STPAutoFTP_ManageHandler(BaseUploadHandler):
             is_valid, message = self.validate_request(request_data)
             if not is_valid:
                 logger.warning(f"AutoFTP_Manage 驗證失敗: {message}")
-                return self._generate_error_response(request_data, message)
+                return False, message
 
             # 取得請求參數
             rq_uid = request_data.get("RqUid", "")
@@ -84,15 +83,12 @@ class STPAutoFTP_ManageHandler(BaseUploadHandler):
 
             logger.info(f"AutoFTP_Manage 處理成功 - BrokerNo: {broker_no}, TxnId: {txn_id}")
 
-            return HandlerResult(
-                success=True,
-                message="SFTP 密碼變更成功",
-                data={"response_xml": response_xml},
-            )
+            return True, response_xml
 
         except Exception as e:
             logger.error(f"AutoFTP_Manage 處理失敗: {str(e)}")
-            return self._generate_error_response(request_data, f"系統錯誤: {str(e)}")
+            error_xml = self._generate_error_xml(request_data, f"系統錯誤: {str(e)}")
+            return False, error_xml
 
     def _generate_success_response(self, request_data: dict) -> str:
         """產生成功回應 XML"""
@@ -114,8 +110,8 @@ class STPAutoFTP_ManageHandler(BaseUploadHandler):
 
         return response_xml
 
-    def _generate_error_response(self, request_data: dict, error_message: str) -> HandlerResult:
-        """產生錯誤回應"""
+    def _generate_error_xml(self, request_data: dict, error_message: str) -> str:
+        """產生錯誤回應 XML"""
         rq_uid = request_data.get("RqUid", "")
         broker_no = request_data.get("BrokerNo", "")
         txn_id = request_data.get("TxnId", "")
@@ -130,8 +126,4 @@ class STPAutoFTP_ManageHandler(BaseUploadHandler):
     <Response>{error_message}</Response>
 </BlueStar>'''
 
-        return HandlerResult(
-            success=False,
-            message=error_message,
-            data={"response_xml": response_xml},
-        )
+        return response_xml
