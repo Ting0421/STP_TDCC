@@ -11,6 +11,10 @@ from app.handlers.upload.base_upload_handler import BaseUploadHandler
 class STPAutoFTP_ManageHandler(BaseUploadHandler):
     """SFTP 密碼管理處理器"""
 
+    def __init__(self):
+        super().__init__()
+        self.function_code = "AutoFTP_Manage"
+
     def validate_request(self, request_data: dict) -> tuple[bool, str]:
         """
         驗證 AutoFTP_Manage 請求
