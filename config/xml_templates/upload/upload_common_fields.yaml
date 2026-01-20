@@ -358,17 +358,40 @@ field_definitions:
       tag_variants: ["FuturesAct", "FUTURES_ACT", "futures_act"]
       type: "string"
       description: "期貨交易人帳號"
-      
-    RqUid:
-      tag_variants: ["RqUid", "RQ_UID", "rq_uid"]
-      type: "string"
-      description: "查詢交易之識別碼"
-      
+
+    # RqUid 是 BlueStar 標籤的屬性（非子元素），由 _parse_upload_header 處理
+    # 不應在此定義，已在 parse_xml_with_template 中提升到頂層
+
     BrokerNo:
       tag_variants: ["BrokerNo", "BROKER_NO", "broker_no"]
       type: "string"
       description: "證商代號"
-      
+
+    TxnId:
+      tag_variants: ["TxnId", "TXN_ID", "txn_id"]
+      type: "string"
+      description: "交易識別碼"
+
+    TxnTime:
+      tag_variants: ["TxnTime", "TXN_TIME", "txn_time"]
+      type: "string"
+      description: "交易時間"
+
+    Password:
+      tag_variants: ["Password", "PASSWORD", "password"]
+      type: "string"
+      description: "密碼"
+
+    NewPassword:
+      tag_variants: ["NewPassword", "NEW_PASSWORD", "new_password"]
+      type: "string"
+      description: "新密碼"
+
+    ConfirmPassword:
+      tag_variants: ["ConfirmPassword", "CONFIRM_PASSWORD", "confirm_password"]
+      type: "string"
+      description: "確認密碼"
+
     TxnType:
       tag_variants: ["TxnType", "TXN_TYPE", "txn_type"]
       type: "string"

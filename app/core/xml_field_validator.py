@@ -47,13 +47,15 @@ class XMLFieldValidator:
             if not template:
                 logger.warning(f"無法載入模板: {function_code}")
                 return set()
-            
+
             allowed_fields = set()
-            
+
             # 從模板的 field_mappings 中提取允許的欄位
             xml_parsing = template.get("xml_parsing", {})
             field_mappings = xml_parsing.get("field_mappings", {})
-            
+
+            # 調試日誌：顯示 field_mappings 的區塊結構
+
             # 處理通用欄位
             common_mappings = field_mappings.get("common", {})
             for field_name, tag_variants in common_mappings.items():
@@ -61,7 +63,7 @@ class XMLFieldValidator:
                     allowed_fields.update(tag_variants)
                 else:
                     allowed_fields.add(tag_variants)
-            
+
             # 處理其他區段的欄位
             for section_name, section_mappings in field_mappings.items():
                 if section_name != "common" and isinstance(section_mappings, dict):
@@ -70,17 +72,16 @@ class XMLFieldValidator:
                             allowed_fields.update(tag_variants)
                         else:
                             allowed_fields.add(tag_variants)
-            
+
             # 加入基本的 header 欄位
             basic_fields = {
                 'MsgName', 'RqUid', 'App', 'xmlns',
                 'autoftpfun', 'TxCod', 'BrkCod', 'ExeBrkCod'
             }
             allowed_fields.update(basic_fields)
-            
-            logger.debug(f"功能 {function_code} 允許的欄位: {sorted(allowed_fields)}")
+
             return allowed_fields
-            
+
         except Exception as e:
             logger.error(f"取得允許欄位失敗 {function_code}: {str(e)}")
             return set()

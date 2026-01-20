@@ -1,11 +1,11 @@
 # STPAutoFTP_Manage SFTP密碼管理功能模板
 
+extends: "./upload_common_fields.yaml"
+
 # AutoFTP_Manage 專用欄位配置
 fields_config:
-  # 必要欄位
+  # 必要欄位（BlueStar 屬性如 RqUid, App 由 header 處理，不列在此）
   required_fields:
-    - "RqUid"
-    - "App"
     - "BrokerNo"
     - "TxnId"
     - "TxnTime"
@@ -13,13 +13,9 @@ fields_config:
     - "NewPassword"
     - "ConfirmPassword"
 
-  # 欄位預設值
-  default_overrides:
-    App: "XML"
-
-  # 驗證規則
+  # 驗證規則（屬性如 App 由 header 處理，不設定預設值）
   validation_overrides:
-    required_fields: ["RqUid", "App", "BrokerNo", "TxnId", "TxnTime", "Password", "NewPassword", "ConfirmPassword"]
+    required_fields: ["BrokerNo", "TxnId", "TxnTime", "Password", "NewPassword", "ConfirmPassword"]
 
 # 回覆訊息生成設定
 response_generation:
@@ -34,18 +30,8 @@ business_logic:
   description: "SFTP密碼管理功能"
   validation_mode: "strict"
 
-  # 特殊驗證規則
+  # 特殊驗證規則（屬性如 RqUid, App 由 header 驗證，不列在此）
   special_validations:
-    - field: "RqUid"
-      type: "regex"
-      pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-      description: "UUID格式驗證 (8-4-4-4-12)"
-
-    - field: "App"
-      type: "enum"
-      values: ["XML"]
-      description: "應用類型必須為XML"
-
     - field: "TxnId"
       type: "enum"
       values: ["FTP", "TXT"]
@@ -70,13 +56,70 @@ business_logic:
           rule: "新密碼必須與確認密碼一致"
           validation: "NewPassword == ConfirmPassword"
 
+  # 業務規則說明
+  business_rules:
+    purpose: "SFTP密碼管理作業"
+    description: "處理 SFTP 登入密碼和檔案壓縮密碼的變更請求"
+
+    # BlueStar 屬性說明（非子元素）
+    attributes:
+      RqUid:
+        name: "唯一識別碼"
+        description: "請求的唯一識別碼（BlueStar 標籤屬性）"
+        format: "UUID (8-4-4-4-12)"
+      App:
+        name: "應用類型"
+        description: "固定為 XML（BlueStar 標籤屬性）"
+        fixed_value: "XML"
+
+    # 子元素欄位說明
+    data_fields:
+      BrokerNo:
+        name: "券商代號"
+        description: "證券商代號"
+        format: "4位數字"
+      TxnId:
+        name: "交易類型"
+        description: "密碼類型識別"
+        values:
+          "FTP": "SFTP登入密碼"
+          "TXT": "檔案壓縮密碼"
+      TxnTime:
+        name: "交易時間"
+        description: "密碼變更時間"
+        format: "YYYYMMDDHHMMSS"
+      Password:
+        name: "原密碼"
+        description: "目前使用的密碼"
+      NewPassword:
+        name: "新密碼"
+        description: "要變更的新密碼"
+      ConfirmPassword:
+        name: "確認密碼"
+        description: "新密碼確認（必須與NewPassword一致）"
+      FileCode:
+        name: "檔案代碼"
+        description: "功能代碼"
+        optional: true
+      FileName:
+        name: "檔案名稱"
+        description: "檔案名稱"
+        optional: true
+      FileSeq:
+        name: "檔案序號"
+        description: "檔案序號"
+        optional: true
+      ProgramCode:
+        name: "程式代碼"
+        description: "呼叫程式代碼"
+        optional: true
+
 # 測試模板 (用於開發測試)
 test_templates:
   sftp_password_test:
     description: "SFTP登入密碼變更測試"
     xml_template: |
-      <BlueStar MsgName="AutoFTP_Manage" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="12345678-1234-1234-1234-123456789012" Status="0">
-          <App>XML</App>
+      <BlueStar MsgName="AutoFTP_Manage" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="12345678-1234-1234-1234-123456789012" App="XML" Status="0">
           <BrokerNo>1480</BrokerNo>
           <TxnId>FTP</TxnId>
           <TxnTime>20260114120000</TxnTime>
@@ -88,8 +131,7 @@ test_templates:
   txt_password_test:
     description: "TXT壓縮密碼變更測試"
     xml_template: |
-      <BlueStar MsgName="AutoFTP_Manage" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="87654321-4321-4321-4321-210987654321" Status="0">
-          <App>XML</App>
+      <BlueStar MsgName="AutoFTP_Manage" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="87654321-4321-4321-4321-210987654321" App="XML" Status="0">
           <BrokerNo>1480</BrokerNo>
           <TxnId>TXT</TxnId>
           <TxnTime>20260114120000</TxnTime>

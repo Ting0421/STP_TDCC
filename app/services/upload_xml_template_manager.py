@@ -89,8 +89,15 @@ class UploadXMLTemplateManager:
         if "extends" in merged:
             del merged["extends"]
 
-        # 建立XML解析規則
-        xml_parsing = {"field_mappings": {"common": {}}, "default_values": {}, "validation": {"required_fields": []}}
+        # 建立XML解析規則，保留子模板中已定義的 xml_parsing
+        existing_xml_parsing = template.get("xml_parsing", {})
+        existing_field_mappings = existing_xml_parsing.get("field_mappings", {})
+
+        xml_parsing = {
+            "field_mappings": {"common": {}},
+            "default_values": {},
+            "validation": {"required_fields": []}
+        }
 
         # 獲取欄位名稱映射
         field_name_mapping = self._get_field_name_mapping()
@@ -144,8 +151,14 @@ class UploadXMLTemplateManager:
                 mapped_validation[key] = value
         xml_parsing["validation"].update(mapped_validation)
 
+        # 合併子模板中已定義的 field_mappings（保留子模板的自定義區塊）
+        for section_name, section_mappings in existing_field_mappings.items():
+            if section_name != "common":
+                xml_parsing["field_mappings"][section_name] = section_mappings
+
         # 將合併的解析規則加入模板
         merged["xml_parsing"] = xml_parsing
+
 
         # 加入通用結構資訊
         merged["xml_structure"] = common_fields.get("xml_structure", {})
@@ -202,14 +215,21 @@ class UploadXMLTemplateManager:
 
         try:
             root = etree.fromstring(xml_content.encode("utf-8"))
-            
+
             # 檢查不合法欄位
             self._validate_xml_fields(root, template, function_code)
-            
+
             result = {}
 
             # 解析BlueStar header資訊
-            result["header"] = self._parse_upload_header(root)
+            header = self._parse_upload_header(root)
+            result["header"] = header
+
+            # 將 header 屬性提升到頂層，方便驗證和使用
+            result["RqUid"] = header.rq_uid
+            result["App"] = root.get("App", "XML")  # 從 BlueStar 屬性獲取
+            result["MsgName"] = header.msg_name
+
 
             # 解析通用欄位部分
             common_mappings = template["xml_parsing"]["field_mappings"]["common"]
@@ -224,6 +244,7 @@ class UploadXMLTemplateManager:
 
             # 驗證必要欄位
             self._validate_required_fields(result, template)
+
 
             logger.info(f"Upload XML解析成功，功能代碼: {function_code}")
             return result
