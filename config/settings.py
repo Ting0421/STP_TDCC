@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     sftp_host: str = "sftp-server"
     sftp_port: int = 22
     sftp_user: str = "tdcc"
-    sftp_pass: str = ""
+    sftp_pass: str = "123456789888"
     sftp_base_path: str = ""
 
     # File Processing
@@ -21,7 +21,7 @@ class Settings(BaseSettings):
 
     # ZIP Encryption Configuration
     enable_zip_encryption: str = "Y"  # Y=Enable encryption, N=No encryption
-    zip_password: str = ""  # ZIP encryption password (for testing)
+    zip_password: str = "987654321111"  # ZIP encryption password (for testing)
 
     class Config:
         env_file = ".env"
