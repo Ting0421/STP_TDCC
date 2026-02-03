@@ -119,7 +119,8 @@ class FileMatcherService:
 
     def create_zip_file(self, txt_file_path: str, zip_filename: str, output_dir: str = "./data/files") -> Optional[str]:
         """
-        建立ZIP檔案
+        建立ZIP檔案 (支援密碼加密)
+        注意: Python標準庫的zipfile只支援ZipCrypto加密(較弱)
 
         Args:
             txt_file_path: TXT檔案路徑
@@ -130,17 +131,46 @@ class FileMatcherService:
             ZIP檔案路徑，失敗則返回 None
         """
         try:
+            from config.settings import settings
 
             zip_file_path = os.path.join(output_dir, f"{zip_filename}.zip")
+            txt_filename = os.path.basename(txt_file_path)
 
-            with zipfile.ZipFile(zip_file_path, "w", zipfile.ZIP_DEFLATED) as zipf:
-                # 取得檔案名稱 (不含路徑)
-                txt_filename = os.path.basename(txt_file_path)
-                zipf.write(txt_file_path, txt_filename)
+            # 判斷是否需要加密
+            enable_encryption = settings.enable_zip_encryption.upper() == "Y"
+            zip_password = settings.zip_password if enable_encryption else None
 
-            logger.info(f"ZIP檔案已建立: {zip_file_path}")
+            if enable_encryption and zip_password:
+                # 使用 pyminizip 建立加密 ZIP
+                import pyminizip
+
+                compression_level = 5  # 壓縮等級 (1-9)
+                pyminizip.compress(txt_file_path, None, zip_file_path, zip_password, compression_level)
+
+                logger.info(f"加密ZIP檔案已建立: {zip_file_path} (password: {'*' * len(zip_password)})")
+            else:
+                # 使用標準 zipfile 建立無密碼 ZIP
+                with zipfile.ZipFile(zip_file_path, "w", zipfile.ZIP_DEFLATED) as zipf:
+                    zipf.write(txt_file_path, txt_filename)
+
+                logger.info(f"ZIP檔案已建立: {zip_file_path} (無密碼)")
+
             return zip_file_path
 
+        except ImportError:
+            logger.error("pyminizip 套件未安裝，無法建立加密ZIP")
+            logger.error("請執行: pip install pyminizip")
+            # 改為無密碼 ZIP
+            logger.warning("改為無密碼ZIP模式")
+            try:
+                zip_file_path = os.path.join(output_dir, f"{zip_filename}.zip")
+                txt_filename = os.path.basename(txt_file_path)
+                with zipfile.ZipFile(zip_file_path, "w", zipfile.ZIP_DEFLATED) as zipf:
+                    zipf.write(txt_file_path, txt_filename)
+                return zip_file_path
+            except Exception as fallback_error:
+                logger.error(f"降級ZIP建立也失敗: {str(fallback_error)}")
+                return None
         except Exception as e:
             logger.error(f"ZIP檔案建立失敗: {str(e)}")
             return None

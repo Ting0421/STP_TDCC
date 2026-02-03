@@ -7,18 +7,22 @@ class Settings(BaseSettings):
     api_host: str = "0.0.0.0"
     api_port: int = 8000
     api_debug: bool = True
-    
+
     # SFTP Configuration
     sftp_host: str = "sftp-server"
     sftp_port: int = 22
     sftp_user: str = "tdcc"
-    sftp_pass: str = "tdcc123"
+    sftp_pass: str = ""
     sftp_base_path: str = ""
-    
+
     # File Processing
     max_file_size: int = 10485760  # 10MB
     allowed_extensions: str = ".xml,.txt"
-    
+
+    # ZIP Encryption Configuration
+    enable_zip_encryption: str = "Y"  # Y=Enable encryption, N=No encryption
+    zip_password: str = ""  # ZIP encryption password (for testing)
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
