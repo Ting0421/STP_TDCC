@@ -1,0 +1,98 @@
+# FPC B76 鉅額、拍賣/一般標購、證金/天然災害標購交易明細收檔 XML模板配置
+# 版本: 1.0
+# 描述: 定義FPC B76的XML結構解析規則和模板
+# 參考文件: FPC_B76_XML格式說明書.pdf / FPC_B76_收檔媒體格式說明書.pdf
+
+# 繼承通用欄位定義
+extends: "./download_common_fields.yaml"
+
+metadata:
+  transaction_code: "B76"
+  function_code: "B76F_FTP"
+  description: "鉅額、拍賣/一般標購、證金/天然災害標購交易明細收檔"
+  version: "1.0"
+  record_length: 58  # 明細固定記錄長度 58 bytes (pipe 分隔 7 欄)
+  supported_options:
+    trade_type: ["0", "1", "2"]  # 買賣別: 0=買, 1=賣, 2=全部
+    option1: ["1", "2", "3"]     # 交易類別: 1=鉅額, 2=拍賣/一般標購, 3=證金/天然災害標購
+    option2: ["0", "1"]          # 市場別: 0=集中, 1=櫃檯
+
+# FPC B76專用欄位配置
+fields_config:
+  # 使用的欄位列表 (引用 download_common_fields.yaml 中定義的欄位)
+  # 依 FPC_B76 標準規範：證券代號固定 999999，XML 不送 StockNo 標記
+  required_fields:
+    - "autoftpfun"     # 業務訊息代碼 (B76F_FTP)
+    - "TxCod"          # 交易代號 (B76)
+    - "BrkCod"         # 參加人代號
+    - "MatchDateLen"   # 成交日期長度(16進制)
+    - "MatchDate"      # 成交日期
+    - "BrokerNoLen"    # 證商代號長度(16進制)
+    - "BrokerNo"       # 證商代號 (經紀商：2~4位，自營商：4位)
+    - "TradeTypeLen"   # 買賣別長度(16進制)
+    - "TradeType"      # 買賣別 (0=買, 1=賣, 2=全部)
+    - "Option1Len"     # 選項1長度(16進制)
+    - "Option1"        # 交易類別 (1=鉅額, 2=拍賣/一般標購, 3=證金/天然災害標購)
+    - "Option2Len"     # 選項2長度(16進制)
+    - "Option2"        # 市場別 (0=集中, 1=櫃檯)
+    - "FileNo"         # 檔案序號 (長度6位，若不使用則忽略此標記)
+
+  # FPC B76特定的預設值覆蓋 (預設值對齊需求說明書「輸入查詢資料」子視窗)
+  default_overrides:
+    TxCod: "B76"
+    autoftpfun: "B76F_FTP"
+    MatchDateLen: "07"     # 民國年 YYYMMDD，以16進制表示長度
+    MatchDate: "0000000"   # 成交日期
+    BrokerNoLen: "04"      # 16進制表示
+    BrokerNo: "1480"       # 證商代號
+    TradeTypeLen: "01"     # 16進制表示
+    TradeType: "2"         # 預設買賣別：全部
+    Option1Len: "01"       # 16進制表示
+    Option1: "1"           # 預設交易類別：鉅額
+    Option2Len: "01"       # 16進制表示
+    Option2: "0"           # 預設市場別：集中
+    FileNo: "000001"       # 預設檔案序號
+
+# 回應文件生成設定
+response_generation:
+  # 檔案命名規則 (FPC B76 以 option1=交易類別、option2=市場別 區分檔案)
+  file_naming:
+    options_included: ["option1", "option2"]  # 檔名格式：參加人_交易代號_日期_option1_option2_序號
+
+  # 訊息模板
+  messages:
+    success:
+      "1_0": "FPC B76 鉅額交易明細(集中)收檔處理完成"
+      "1_1": "FPC B76 鉅額交易明細(櫃檯)收檔處理完成"
+      "2_0": "FPC B76 拍賣/一般標購交易明細(集中)收檔處理完成"
+      "2_1": "FPC B76 拍賣/一般標購交易明細(櫃檯)收檔處理完成"
+      "3_0": "FPC B76 證金/天然災害標購交易明細(集中)收檔處理完成"
+      "3_1": "FPC B76 證金/天然災害標購交易明細(櫃檯)收檔處理完成"
+    error: "FPC B76 交易明細收檔處理失敗: {error_message}"
+
+# 測試資料模板
+test_templates:
+  trade2_option1_1_option2_0:  # 買賣別全部 - 鉅額 - 集中
+    xml: |
+      <?xml version="1.0" encoding="UTF-8"?>
+      <BlueStar MsgName="Auto_FTP" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-B76-2-1-0" App="XML">
+          <version>1.0</version>
+          <autoftpfun>B76F_FTP</autoftpfun>
+          <TxCod>B76</TxCod>
+          <BrkCod>1480</BrkCod>
+          <MatchDateLen>07</MatchDateLen>
+          <MatchDate>0000000</MatchDate>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>1480</BrokerNo>
+          <TradeTypeLen>01</TradeTypeLen>
+          <TradeType>2</TradeType>
+          <Option1Len>01</Option1Len>
+          <Option1>1</Option1>
+          <Option2Len>01</Option2Len>
+          <Option2>0</Option2>
+          <FileNo>000001</FileNo>
+      </BlueStar>
+    expected_result:
+      trade_type: "2"
+      option1: "1"
+      option2: "0"

@@ -138,3 +138,16 @@ class FPCB99Request(BaseFPCRequest):
     stock_no: str = Field(default="999999", description="證券代號")
     option1_len: str = Field(default="01", description="查詢類別長度(16進制)")
     option1: str = Field(default="1", description="查詢類別: 1=保管機構查詢, 2=證券商查詢")
+
+
+class FPCB76Request(BaseFPCRequest):
+    # B76-鉅額、拍賣/一般標購、證金/天然災害標購交易明細收檔
+    # 證券代號固定 999999，XML 不送 StockNo 標記（依 FPC_B76 標準規範）
+    match_date_len: str = Field(default="07", description="成交日期長度(16進制)")
+    match_date: str = Field(default="0000000", description="成交日期")
+    trade_type_len: str = Field(default="01", description="買賣別長度(16進制)")
+    trade_type: str = Field(default="2", description="買賣別: 0=買, 1=賣, 2=全部")
+    option1_len: str = Field(default="01", description="交易類別長度(16進制)")
+    option1: str = Field(default="1", description="交易類別: 1=鉅額, 2=拍賣/一般標購, 3=證金/天然災害標購")
+    option2_len: str = Field(default="01", description="市場別長度(16進制)")
+    option2: str = Field(default="0", description="市場別: 0=集中, 1=櫃檯")
