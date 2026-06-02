@@ -224,6 +224,28 @@ class STP169Request(BaseUploadRequest):
     broker_no: str = Field(description="證券商代號")
 
 
+class STP186Request(BaseUploadRequest):
+    """STP186 交割清單資料總結請求"""
+
+    broker_no_len: str = Field(default="04", description="證券商代號長度(16進制)")
+    broker_no: str = Field(description="證券商代號")
+    market_len: str = Field(default="01", description="市場別長度(16進制)")
+    market: str = Field(description="市場別 0.集中 1.櫃檯 2.興櫃 9.集中+櫃檯")
+    currency_len: str = Field(default="01", description="幣別長度(16進制)")
+    currency: str = Field(description="幣別 0.新台幣 1.外幣 9.新台幣+外幣")
+
+
+class STP189Request(BaseUploadRequest):
+    """STP189 交割清單資料總結重開請求"""
+
+    broker_no_len: str = Field(default="04", description="證券商代號長度(16進制)")
+    broker_no: str = Field(description="證券商代號")
+    market_len: str = Field(default="01", description="市場別長度(16進制)")
+    market: str = Field(description="市場別 0.集中 1.櫃檯 2.興櫃")
+    currency_len: str = Field(default="01", description="幣別長度(16進制)")
+    currency: str = Field(description="幣別 0.新台幣 1.外幣")
+
+
 class STP130Request(BaseUploadRequest):
     """STP130 存券匯撥請求"""
 

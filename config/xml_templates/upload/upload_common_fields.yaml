@@ -367,6 +367,31 @@ field_definitions:
       type: "string"
       description: "證商代號"
 
+    BrokerNoLen:
+      tag_variants: ["BrokerNoLen", "BROKER_NO_LEN", "broker_no_len"]
+      type: "string"
+      description: "證商代號長度(16進制)"
+
+    Market:
+      tag_variants: ["Market", "MARKET", "market"]
+      type: "string"
+      description: "市場別"
+
+    MarketLen:
+      tag_variants: ["MarketLen", "MARKET_LEN", "market_len"]
+      type: "string"
+      description: "市場別長度(16進制)"
+
+    Currency:
+      tag_variants: ["Currency", "CURRENCY", "currency"]
+      type: "string"
+      description: "幣別"
+
+    CurrencyLen:
+      tag_variants: ["CurrencyLen", "CURRENCY_LEN", "currency_len"]
+      type: "string"
+      description: "幣別長度(16進制)"
+
     TxnId:
       tag_variants: ["TxnId", "TXN_ID", "txn_id"]
       type: "string"
