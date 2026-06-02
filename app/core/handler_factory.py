@@ -13,9 +13,10 @@ from app.handlers.download.fpc781_handler import FPC781Handler
 from app.handlers.download.fpc783_handler import FPC783Handler
 from app.handlers.download.fpcA68_handler import FPCA68Handler
 from app.handlers.download.fpcB02_handler import FPCB02Handler
+from app.handlers.download.fpcB76_handler import FPCB76Handler
 from app.handlers.download.fpcB98_handler import FPCB98Handler
-from app.handlers.download.fpcK17_handler import FPCK17Handler
 from app.handlers.download.fpcB99_handler import FPCB99Handler
+from app.handlers.download.fpcK17_handler import FPCK17Handler
 
 # Upload功能處理器
 from app.handlers.upload.base_upload_handler import BaseUploadHandler
@@ -32,10 +33,10 @@ from app.handlers.upload.stp166_handler import STP166Handler
 from app.handlers.upload.stp169_handler import STP169Handler
 from app.handlers.upload.stp425_handler import STP425Handler
 from app.handlers.upload.stp780_handler import STP780Handler
-from app.handlers.upload.stpB00_handler import STPB00Handler
-from app.handlers.upload.stpB01_handler import STPB01Handler
 from app.handlers.upload.stpA50_handler import STPA50Handler
 from app.handlers.upload.stpAutoFTP_Manage_handler import STPAutoFTP_ManageHandler
+from app.handlers.upload.stpB00_handler import STPB00Handler
+from app.handlers.upload.stpB01_handler import STPB01Handler
 
 
 class HandlerFactory:
@@ -54,6 +55,7 @@ class HandlerFactory:
         "B98F_FTP": FPCB98Handler,
         "A68F_FTP": FPCA68Handler,
         "B99F_FTP": FPCB99Handler,
+        "B76F_FTP": FPCB76Handler,
     }
 
     # 要求檔案功能處理器 (Upload功能)
