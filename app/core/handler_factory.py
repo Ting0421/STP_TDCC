@@ -31,6 +31,8 @@ from app.handlers.upload.stp156_handler import STP156Handler
 from app.handlers.upload.stp157_handler import STP157Handler
 from app.handlers.upload.stp166_handler import STP166Handler
 from app.handlers.upload.stp169_handler import STP169Handler
+from app.handlers.upload.stp186_handler import STP186Handler
+from app.handlers.upload.stp189_handler import STP189Handler
 from app.handlers.upload.stp425_handler import STP425Handler
 from app.handlers.upload.stp780_handler import STP780Handler
 from app.handlers.upload.stpA50_handler import STPA50Handler
@@ -71,6 +73,8 @@ class HandlerFactory:
         "157": STP157Handler,
         "166": STP166Handler,
         "169": STP169Handler,
+        "186": STP186Handler,
+        "189": STP189Handler,
         "425": STP425Handler,
         "780": STP780Handler,
         "B00": STPB00Handler,

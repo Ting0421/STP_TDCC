@@ -1,0 +1,177 @@
+# STP186 交割清單資料總結功能模板
+# 繼承 upload_common_fields.yaml 的通用欄位定義
+
+extends: "./upload_common_fields.yaml"
+
+# STP186 專用欄位配置
+fields_config:
+  # 必要欄位 (基於 STP_186_XML格式說明書.pdf)
+  # 注意:必須列出所有實際送出的 XML tag (含 *Len),否則 XMLFieldValidator
+  # 會把該 tag 標記為「Unknown tag」並回 XML validation failed
+  required_fields:
+    - "TxCod"
+    - "BrkCod"
+    - "ExeBrkCod"
+    - "BrokerNoLen"
+    - "BrokerNo"
+    - "MarketLen"
+    - "Market"
+    - "CurrencyLen"
+    - "Currency"
+
+  # 預設值覆蓋 (針對 STP186 的特定需求)
+  default_overrides:
+    TxCod: "186"
+    BrokerNoLen: "04"
+    MarketLen: "01"
+    CurrencyLen: "01"
+
+  # 驗證規則覆蓋
+  validation_overrides:
+    required_fields:
+      - "TxCod"
+      - "BrkCod"
+      - "ExeBrkCod"
+      - "BrokerNoLen"
+      - "BrokerNo"
+      - "MarketLen"
+      - "Market"
+      - "CurrencyLen"
+      - "Currency"
+
+# 回覆訊息生成設定
+response_generation:
+  messages:
+    success:
+      default: "交割清單資料總結處理成功"
+      processed: "交割清單資料已成功處理並總結"
+      completed: "交割清單資料總結作業已完成"
+    error: "交割清單資料總結處理失敗: {error_message}"
+
+# STP186 特定的業務邏輯設定
+business_logic:
+  description: "交割清單資料總結"
+  validation_mode: "basic"
+
+  # 特殊驗證規則
+  special_validations:
+    - field: "BrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "連線參加人代號格式"
+      error_message: "連線參加人代號必須是4位數字"
+
+    - field: "ExeBrkCod"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "操作參加人代號格式"
+      error_message: "操作參加人代號必須是4位數字"
+
+    - field: "BrokerNo"
+      type: "regex"
+      pattern: "^[0-9]{4}$"
+      description: "證券商代號格式驗證"
+      error_message: "證券商代號必須是4位數字"
+
+    - field: "Market"
+      type: "regex"
+      pattern: "^[0129]$"
+      description: "市場別合法值"
+      error_message: "市場別必須是 0/1/2/9 之一"
+
+    - field: "Currency"
+      type: "regex"
+      pattern: "^[019]$"
+      description: "幣別合法值"
+      error_message: "幣別必須是 0/1/9 之一"
+
+  # 業務規則說明
+  business_rules:
+    purpose: "交割清單資料總結作業"
+    description: "處理證券商交割清單資料的總結請求，依市場別與幣別分別處理"
+    processing_type: "summary_generation"
+
+    data_fields:
+      TxCod:
+        name: "交易代號"
+        description: "此交易為 186"
+        fixed_value: "186"
+      BrkCod:
+        name: "連線參加人代號"
+        description: "連線參加人代號(總公司)"
+        format: "4位數字"
+      ExeBrkCod:
+        name: "操作參加人代號"
+        description: "操作參加人代號"
+        format: "4位數字"
+      BrokerNoLen:
+        name: "證券商代號長度"
+        description: "以16進制表示"
+        fixed_value: "04"
+      BrokerNo:
+        name: "證券商代號"
+        description: "證券商代號"
+        format: "4位數字"
+      MarketLen:
+        name: "市場別長度"
+        description: "以16進制表示"
+        fixed_value: "01"
+      Market:
+        name: "市場別"
+        description: "0.集中 1.櫃檯 2.興櫃 9.集中+櫃檯"
+        allowed_values: ["0", "1", "2", "9"]
+      CurrencyLen:
+        name: "幣別長度"
+        description: "以16進制表示"
+        fixed_value: "01"
+      Currency:
+        name: "幣別"
+        description: "0.新台幣 1.外幣 9.新台幣+外幣"
+        allowed_values: ["0", "1", "9"]
+
+# 測試模板 (用於開發測試)
+test_templates:
+  basic_summary_test:
+    description: "基本交割清單資料總結測試 (集中市場+新台幣)"
+    xml_template: |
+      <BlueStar MsgName="186" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-186-001">
+          <TxCod>186</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>1480</BrokerNo>
+          <MarketLen>01</MarketLen>
+          <Market>0</Market>
+          <CurrencyLen>01</CurrencyLen>
+          <Currency>0</Currency>
+      </BlueStar>
+
+  combined_market_test:
+    description: "集中+櫃檯組合市場 + 新台幣+外幣組合幣別"
+    xml_template: |
+      <BlueStar MsgName="186" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-186-002">
+          <TxCod>186</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>1480</BrokerNo>
+          <MarketLen>01</MarketLen>
+          <Market>9</Market>
+          <CurrencyLen>01</CurrencyLen>
+          <Currency>9</Currency>
+      </BlueStar>
+
+  otc_foreign_test:
+    description: "櫃檯市場 + 外幣"
+    xml_template: |
+      <BlueStar MsgName="186" xmlns="http://www.cedar.com.tw/bluestar/" RqUid="test-186-003">
+          <TxCod>186</TxCod>
+          <BrkCod>1480</BrkCod>
+          <ExeBrkCod>1480</ExeBrkCod>
+          <BrokerNoLen>04</BrokerNoLen>
+          <BrokerNo>1480</BrokerNo>
+          <MarketLen>01</MarketLen>
+          <Market>1</Market>
+          <CurrencyLen>01</CurrencyLen>
+          <Currency>1</Currency>
+      </BlueStar>
