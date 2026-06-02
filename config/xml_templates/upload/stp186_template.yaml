@@ -6,12 +6,17 @@ extends: "./upload_common_fields.yaml"
 # STP186 專用欄位配置
 fields_config:
   # 必要欄位 (基於 STP_186_XML格式說明書.pdf)
+  # 注意:必須列出所有實際送出的 XML tag (含 *Len),否則 XMLFieldValidator
+  # 會把該 tag 標記為「Unknown tag」並回 XML validation failed
   required_fields:
     - "TxCod"
     - "BrkCod"
     - "ExeBrkCod"
+    - "BrokerNoLen"
     - "BrokerNo"
+    - "MarketLen"
     - "Market"
+    - "CurrencyLen"
     - "Currency"
 
   # 預設值覆蓋 (針對 STP186 的特定需求)
@@ -27,8 +32,11 @@ fields_config:
       - "TxCod"
       - "BrkCod"
       - "ExeBrkCod"
+      - "BrokerNoLen"
       - "BrokerNo"
+      - "MarketLen"
       - "Market"
+      - "CurrencyLen"
       - "Currency"
 
 # 回覆訊息生成設定
