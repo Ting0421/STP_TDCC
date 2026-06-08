@@ -1,3 +1,17 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# 認證單一來源 (Single Source of Truth) — 只在這裡改一次即可生效於所有地方：
+#   • SFTP：tdcc-api 連到 sftp-server 的帳密，以及 sftp-server 建立/接受的帳號
+#   • SOAP：tdcc-api 的 SOAP/HTTP Basic-Auth (app 經 SOAP_USER / SOAP_PASS 環境變數讀取)
+# 註：sftp-server 的 volume 掛載 /home/<user>/files 為 atmoz/sftp 的固定結構，
+#     YAML anchor 無法插入字串中，若變更「使用者名稱」需同步調整該 volume 路徑 (密碼則完全單一來源)。
+# ──────────────────────────────────────────────────────────────────────────────
+x-credentials:
+  sftp-user: &sftp_user "tdcc"
+  sftp-pass: &sftp_pass "tdcc123"
+  soap-user: &soap_user "tdcc"
+  soap-pass: &soap_pass "123456789123"
+  zip-pass:  &zip_pass  "1234567891234"   # TXT/ZIP 加密密碼 (對應 STPGateway 解 ZIP 的 TXT 密碼)
+
 services:
   tdcc-api:
     build: .
@@ -6,11 +20,14 @@ services:
     volumes:
       - ./data/files:/app/data/files
     environment:
-      - TZ=Asia/Taipei
-      - SFTP_HOST=sftp-server
-      - SFTP_PORT=22
-      - SFTP_USER=tdcc
-      - SFTP_PASS=tdcc123
+      TZ: "Asia/Taipei"
+      SFTP_HOST: "sftp-server"
+      SFTP_PORT: "22"
+      SFTP_USER: *sftp_user
+      SFTP_PASS: *sftp_pass
+      SOAP_USER: *soap_user
+      SOAP_PASS: *soap_pass
+      ZIP_PASSWORD: *zip_pass
     depends_on:
       - sftp-server
     networks:
@@ -21,16 +38,18 @@ services:
     ports:
       - "2222:22"
     volumes:
-      - ./data/sftp:/home/tdcc/files:rw
+      - ./data/sftp:/home/tdcc/files:rw   # /home/<SFTP_USER>/files (atmoz/sftp 固定結構)
+    environment:
+      SFTP_USER: *sftp_user
+      SFTP_PASS: *sftp_pass
+    # 帳號由上方 anchor 經環境變數帶入，於容器內以 shell 展開 ($$ → $)，避免重複硬編帳密
     command: >
       sh -c "
-        mkdir -p /home/tdcc/files &&
-        chown -R 1001:1001 /home/tdcc/files &&
-        chmod -R 755 /home/tdcc/files &&
-        exec /entrypoint tdcc:tdcc123:1001:1001:files
+        mkdir -p /home/$$SFTP_USER/files &&
+        chown -R 1001:1001 /home/$$SFTP_USER/files &&
+        chmod -R 755 /home/$$SFTP_USER/files &&
+        exec /entrypoint $$SFTP_USER:$$SFTP_PASS:1001:1001:files
       "
-    environment:
-      - SFTP_USERS=tdcc:tdcc123:1001:1001:files
     user: "0:0" # 以 root 啟動，讓容器能修正權限
     networks:
       - tdcc-network

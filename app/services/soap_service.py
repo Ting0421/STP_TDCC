@@ -5,6 +5,8 @@ from xml.etree import ElementTree as ET
 
 from loguru import logger
 
+from config.settings import settings
+
 
 class SOAPService:
     def __init__(self):
@@ -129,10 +131,9 @@ class SOAPService:
             decoded = base64.b64decode(encoded).decode("utf-8")
             username, password = decoded.split(":", 1)
 
-            # 簡單的認證檢查（實際應用中應該更安全）
-            valid_credentials = {"1480_fpcwebu8-t": "1480test", "tdcc_test": "test123", "tdcc": "tdcc123"}
-
-            return valid_credentials.get(username) == password
+            # 認證單一來源：比對 docker-compose.yml 提供的 SOAP_USER / SOAP_PASS
+            # （經 config.settings 由環境變數注入；未設定時使用 settings.py 內的預設值）
+            return username == settings.soap_user and password == settings.soap_pass
 
         except Exception as e:
             logger.error(f"認證驗證錯誤: {str(e)}")
