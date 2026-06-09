@@ -45,9 +45,9 @@ class STP155Handler(BaseUploadHandler):
                 return False, processing_result[1]
 
             # 取得成功訊息
-            success_message = self._get_success_message(stp155_request.oper_type)
+            success_message = self._get_success_message(stp155_request.change_item)
 
-            logger.info(f"STP155處理成功 - 帳號: {stp155_request.account_no}, 作業類別: {stp155_request.oper_type}")
+            logger.info(f"STP155處理成功 - 帳號: {stp155_request.account_no}, 作業類別: {stp155_request.change_item}")
 
             return True, success_message
 
@@ -59,8 +59,8 @@ class STP155Handler(BaseUploadHandler):
         """驗證STP155業務邏輯"""
         # 驗證作業類別
         valid_oper_types = ["1", "2"]
-        if request.oper_type not in valid_oper_types:
-            return False, f"作業類別必須是 1(解約) 或 2(未簽約帳號註銷)，目前值: {request.oper_type}"
+        if request.change_item not in valid_oper_types:
+            return False, f"作業類別必須是 1(解約) 或 2(未簽約帳號註銷)，目前值: {request.change_item}"
 
         # 驗證帳號長度格式
         if len(request.account_no) != 11:
@@ -75,7 +75,7 @@ class STP155Handler(BaseUploadHandler):
     def _process_account_closure(self, request: STP155Request) -> tuple[bool, str]:
         """處理解約/未簽約帳戶註銷邏輯"""
         try:
-            oper_type_desc = self._get_operation_description(request.oper_type)
+            oper_type_desc = self._get_operation_description(request.change_item)
             logger.info(f"開始處理{oper_type_desc} - 帳號: {request.account_no}")
 
             # 根據文件說明，所有欄位只進行讀取，只對OperType進行驗證
@@ -97,23 +97,23 @@ class STP155Handler(BaseUploadHandler):
     def _execute_account_closure(self, request: STP155Request) -> tuple[bool, str]:
         """執行帳戶註銷業務邏輯"""
         try:
-            oper_type_desc = self._get_operation_description(request.oper_type)
+            oper_type_desc = self._get_operation_description(request.change_item)
             
             # 記錄註銷操作
             logger.info(f"執行{oper_type_desc}操作:")
             logger.info(f"  帳號: {request.account_no}")
-            logger.info(f"  作業類別: {request.oper_type} ({oper_type_desc})")
+            logger.info(f"  作業類別: {request.change_item} ({oper_type_desc})")
             logger.info(f"  執行證商: {request.exe_brk_cod}")
 
             # 根據不同作業類別執行不同的業務邏輯
-            if request.oper_type == "1":
+            if request.change_item == "1":
                 # 解約處理
                 result = self._handle_cancellation(request)
-            elif request.oper_type == "2":
+            elif request.change_item == "2":
                 # 未簽約帳號註銷處理
                 result = self._handle_unsigned_closure(request)
             else:
-                return False, f"不支援的作業類別: {request.oper_type}"
+                return False, f"不支援的作業類別: {request.change_item}"
 
             if not result[0]:
                 return False, result[1]
@@ -182,13 +182,13 @@ class STP155Handler(BaseUploadHandler):
 
     def _log_processed_data(self, request: STP155Request) -> None:
         """記錄處理的資料（用於審計）"""
-        oper_type_desc = self._get_operation_description(request.oper_type)
+        oper_type_desc = self._get_operation_description(request.change_item)
         logger.info("=== STP155 解約/未簽約帳戶註銷 ===")
         logger.info(f"交易代號: {request.tx_cod}")
         logger.info(f"連線參加人代號: {request.brk_cod}")
         logger.info(f"操作參加人代號: {request.exe_brk_cod}")
         logger.info(f"帳號長度: {request.account_no_len}")
         logger.info(f"帳號: {request.account_no}")
-        logger.info(f"作業類別長度: {request.oper_type_len}")
-        logger.info(f"作業類別: {request.oper_type} ({oper_type_desc})")
+        logger.info(f"作業類別長度: {request.change_item_len}")
+        logger.info(f"作業類別: {request.change_item} ({oper_type_desc})")
         logger.info("=== 資料處理完成 ===")

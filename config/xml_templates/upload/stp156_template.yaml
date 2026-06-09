@@ -5,15 +5,42 @@ extends: "./upload_common_fields.yaml"
 
 # STP156 專用欄位配置
 fields_config:
-  # 必要欄位 (基於 stp156.md 的需求)
+  # 必要欄位 (基於 SPEC ETT25D03 STP_156 XML格式)
+  # 包含 *Len 欄位，否則 XMLFieldValidator 會把實際 XML 送來的 *Len 視為 unknown tag 而拒收
+  # (對齊 stpA50_template.yaml / stp155_template.yaml 修法)
   required_fields:
     - "TxCod"
-    - "BrkCod" 
+    - "BrkCod"
     - "ExeBrkCod"
+    - "AccountNoLen"
     - "AccountNo"
+    - "NameLen"
     - "Name"
+    - "Name2Len"
+    - "Name2"
+    - "IdNoLen"
     - "IdNo"
-  
+    - "BusNoLen"
+    - "BusNo"
+    - "ActTypeLen"
+    - "ActType"
+    - "BirthdayLen"
+    - "Birthday"
+    - "TelNoLen"
+    - "TelNo"
+    - "RegAddrLen"
+    - "RegAddr"
+    - "MailAddrLen"
+    - "MailAddr"
+    - "AgentLen"
+    - "Agent"
+    - "BankCodLen"
+    - "BankCod"
+    - "BankingAccountNoLen"
+    - "BankingAccountNo"
+    - "CINoLen"
+    - "CINo"
+
   # 預設值覆蓋 (針對 STP156 的特定需求)
   default_overrides:
     TxCod: "156"
@@ -32,9 +59,10 @@ fields_config:
     CINoLen: "08"
     BankCodLen: "04"
 
-  # 驗證規則覆蓋
+  # 驗證規則覆蓋 — 只列「必填且不可為空」的欄位 (mock _validate_required_fields 用 truthy 檢查)
+  # Name / Name2 / BusNo / Birthday / Agent / CINo 等視客戶類型可能為空字串，不應列入
   validation_overrides:
-    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "AccountNo", "Name", "IdNo"]
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "AccountNoLen", "AccountNo"]
 
 # 回覆訊息生成設定
 response_generation:

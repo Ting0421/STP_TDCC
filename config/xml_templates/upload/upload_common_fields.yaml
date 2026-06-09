@@ -80,6 +80,12 @@ field_definitions:
       description: "授信機構別"
       validation_pattern: "^[0-9]$"
       
+    BankingAccountNoLen:
+      tag_variants: ["BankingAccountNoLen", "BANKING_ACCOUNT_NO_LEN", "banking_account_no_len"]
+      type: "string"
+      description: "授信機構帳號長度(16進制)"
+      default: "0B"
+
     BankingAccountNo:
       tag_variants: ["BankingAccountNo", "BANKING_ACCOUNT_NO", "banking_account_no"]
       type: "string"
@@ -287,25 +293,46 @@ field_definitions:
       type: "string"
       description: "交易序號"
       
+    ChangeItemLen:
+      tag_variants: ["ChangeItemLen", "CHANGE_ITEM_LEN", "change_item_len"]
+      type: "string"
+      description: "變更項目代號長度(16進制)"
+      default: "01"
+
     ChangeItem:
       tag_variants: ["ChangeItem", "CHANGE_ITEM", "change_item"]
       type: "string"
       description: "變更項目代號"
-      
+
     ApplyKind:
       tag_variants: ["ApplyKind", "APPLY_KIND", "apply_kind"]
       type: "string"
       description: "申請方式"
-      
+
     Rates:
       tag_variants: ["Rates", "RATES", "rates"]
       type: "string"
       description: "費率"
-      
+
+    ChangeDataLen:
+      tag_variants: ["ChangeDataLen", "CHANGE_DATA_LEN", "change_data_len"]
+      type: "string"
+      description: "變更後資料長度(16進制)"
+
     ChangeData:
       tag_variants: ["ChangeData", "CHANGE_DATA", "change_data"]
       type: "string"
       description: "變更後資料"
+
+    ChangeData2Len:
+      tag_variants: ["ChangeData2Len", "CHANGE_DATA2_LEN", "change_data2_len"]
+      type: "string"
+      description: "變更後資料2長度(16進制)"
+
+    ChangeData2:
+      tag_variants: ["ChangeData2", "CHANGE_DATA2", "change_data2"]
+      type: "string"
+      description: "變更後資料2"
       
     OperType:
       tag_variants: ["OperType", "OPER_TYPE", "oper_type"]
@@ -588,6 +615,13 @@ field_definitions:
       description: "類別長度(16進制)"
       default: "01"
       
+    # STP_A50 專用長度欄位
+    StockNoLen:
+      tag_variants: ["StockNoLen", "STOCK_NO_LEN", "stock_no_len"]
+      type: "string"
+      description: "證券代號長度(16進制)"
+      default: "06"
+
     # STP130 專用長度欄位
     OutAccountNoLen:
       tag_variants: ["OutAccountNoLen", "OUT_ACCOUNT_NO_LEN", "out_account_no_len"]

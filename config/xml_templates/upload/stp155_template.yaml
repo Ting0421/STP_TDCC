@@ -5,23 +5,28 @@ extends: "./upload_common_fields.yaml"
 
 # STP155 專用欄位配置
 fields_config:
-  # 必要欄位 (基於 stp155.md 的需求)
+  # 必要欄位 (基於 SPEC ETT25D03 STP_155 XML格式)
+  # 包含 *Len 欄位，否則 XMLFieldValidator 會把實際 XML 送來的 *Len 視為 unknown tag 而拒收
+  # (對齊 stpA50_template.yaml 的修法)
+  # SPEC 用 ChangeItem / ChangeItemLen (不是 OperType / OperTypeLen)
   required_fields:
     - "TxCod"
-    - "BrkCod" 
+    - "BrkCod"
     - "ExeBrkCod"
+    - "AccountNoLen"
     - "AccountNo"
-    - "OperType"
-  
+    - "ChangeItemLen"
+    - "ChangeItem"
+
   # 預設值覆蓋 (針對 STP155 的特定需求)
   default_overrides:
     TxCod: "155"
     AccountNoLen: "0B"
-    OperTypeLen: "01"
+    ChangeItemLen: "01"
 
   # 驗證規則覆蓋
   validation_overrides:
-    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "AccountNo", "OperType"]
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "AccountNoLen", "AccountNo", "ChangeItemLen", "ChangeItem"]
 
 # 回覆訊息生成設定
 response_generation:
@@ -39,7 +44,7 @@ business_logic:
   
   # 特殊驗證規則
   special_validations:
-    - field: "OperType"
+    - field: "ChangeItem"
       type: "enum"
       values: ["1", "2"]
       description: "作業類別驗證"
@@ -84,8 +89,8 @@ test_templates:
           <ExeBrkCod>1480</ExeBrkCod>
           <AccountNoLen>0B</AccountNoLen>
           <AccountNo>14801234567</AccountNo>
-          <OperTypeLen>01</OperTypeLen>
-          <OperType>1</OperType>
+          <ChangeItemLen>01</ChangeItemLen>
+          <ChangeItem>1</ChangeItem>
       </BlueStar>
   
   unsigned_closure_test:
@@ -97,8 +102,8 @@ test_templates:
           <ExeBrkCod>1480</ExeBrkCod>
           <AccountNoLen>0B</AccountNoLen>
           <AccountNo>14807654321</AccountNo>
-          <OperTypeLen>01</OperTypeLen>
-          <OperType>2</OperType>
+          <ChangeItemLen>01</ChangeItemLen>
+          <ChangeItem>2</ChangeItem>
       </BlueStar>
 
   different_broker_test:
@@ -110,8 +115,8 @@ test_templates:
           <ExeBrkCod>1234</ExeBrkCod>
           <AccountNoLen>0B</AccountNoLen>
           <AccountNo>12345678901</AccountNo>
-          <OperTypeLen>01</OperTypeLen>
-          <OperType>1</OperType>
+          <ChangeItemLen>01</ChangeItemLen>
+          <ChangeItem>1</ChangeItem>
       </BlueStar>
 
   alphanumeric_account_test:
@@ -123,6 +128,6 @@ test_templates:
           <ExeBrkCod>5678</ExeBrkCod>
           <AccountNoLen>0B</AccountNoLen>
           <AccountNo>5678ABC1234</AccountNo>
-          <OperTypeLen>01</OperTypeLen>
-          <OperType>2</OperType>
+          <ChangeItemLen>01</ChangeItemLen>
+          <ChangeItem>2</ChangeItem>
       </BlueStar>

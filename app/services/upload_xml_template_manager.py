@@ -182,11 +182,14 @@ class UploadXMLTemplateManager:
     def _xml_to_snake_case(self, xml_field_name: str) -> str:
         """將XML欄位名稱轉換為Python snake_case格式"""
 
-        # 處理特殊情況
+        # 處理特殊情況 (acronym 縮寫不該每個大寫字母都插底線)
+        # CINo 是「投信投顧代號 = CI No」縮寫；Pydantic model 用 ci_no，不是 c_i_no
         special_cases = {
             "TxCod": "tx_cod",
             "BrkCod": "brk_cod",
             "ExeBrkCod": "exe_brk_cod",
+            "CINo": "ci_no",
+            "CINoLen": "ci_no_len",
         }
 
         if xml_field_name in special_cases:

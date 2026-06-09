@@ -134,8 +134,8 @@ class STP155Request(BaseUploadRequest):
 
     account_no_len: str = Field(default="0B", description="帳號長度(16進制)")
     account_no: str = Field(description="帳號")
-    oper_type_len: str = Field(default="01", description="作業類別長度(16進制)")
-    oper_type: str = Field(description="作業類別(1=解約, 2=未簽約帳號註銷)")
+    change_item_len: str = Field(default="01", description="作業類別長度(16進制)")
+    change_item: str = Field(description="作業類別(1=解約, 2=未簽約帳號註銷)")
 
 
 class STP156Request(BaseUploadRequest):

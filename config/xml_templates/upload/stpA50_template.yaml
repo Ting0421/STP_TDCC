@@ -6,15 +6,20 @@ extends: "./upload_common_fields.yaml"
 # STPA50 專用欄位配置
 fields_config:
   # 必要欄位 (基於 stpA50.md 的需求)
+  # 包含 *Len 欄位，否則 XMLFieldValidator 會把實際 XML 送來的 *Len 視為 unknown tag 而拒收
   required_fields:
     - "TxCod"
-    - "BrkCod" 
+    - "BrkCod"
     - "ExeBrkCod"
+    - "AccountNoLen"
     - "AccountNo"
+    - "StockNoLen"
     - "StockNo"
+    - "TypeLen"
     - "Type"
+    - "StkShrLen"
     - "StkShr"
-  
+
   # 預設值覆蓋 (針對 STPA50 的特定需求)
   default_overrides:
     TxCod: "A50"
@@ -25,7 +30,7 @@ fields_config:
 
   # 驗證規則覆蓋
   validation_overrides:
-    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "AccountNo", "StockNo", "Type", "StkShr"]
+    required_fields: ["TxCod", "BrkCod", "ExeBrkCod", "AccountNoLen", "AccountNo", "StockNoLen", "StockNo", "TypeLen", "Type", "StkShrLen", "StkShr"]
 
 # 回覆訊息生成設定
 response_generation:
